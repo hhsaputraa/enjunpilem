@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Plus, Star, Film, Tv } from 'lucide-react';
+import { Play, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 interface HeroItem {
@@ -258,39 +257,26 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
       </div>
 
       {/* Content */}
-      <div className="absolute inset-0 flex flex-col justify-end p-6 pointer-events-none">
-        <div className="space-y-4 max-w-[720px] pointer-events-auto">
-          <div className="flex items-center gap-2 flex-wrap">
-            <Badge
-              variant="secondary"
-              className={cn(
-                'bg-black/60 backdrop-blur-sm border-white/20 flex items-center gap-1',
-                currentItem.type === 'movie'
-                  ? 'text-blue-300 border-blue-400/30'
-                  : 'text-cyan-300 border-cyan-400/30'
-              )}
-            >
-              {currentItem.type === 'movie' ? (
-                <><Film className="w-3.5 h-3.5" /> Film</>
-              ) : (
-                <><Tv className="w-3.5 h-3.5" /> Serial</>
-              )}
-            </Badge>
-
-            {typeof currentItem.rating === 'number' && (
-              <Badge
-                variant="secondary"
-                className="bg-black/60 backdrop-blur-sm text-yellow-400 border-yellow-400/30 flex items-center gap-1"
-              >
-                <Star className="w-3 h-3" />
-                {currentItem.rating.toFixed(1)}
-              </Badge>
-            )}
-
+      <div className="absolute inset-0 flex flex-col justify-end p-5 pointer-events-none">
+        <div className="space-y-2.5 max-w-[720px] pointer-events-auto">
+          <div className="flex items-center gap-2 text-xs text-white/80 font-medium">
+            <span className="uppercase tracking-[0.14em] text-white/95 font-semibold">
+              {currentItem.type === 'movie' ? 'Film' : 'Serial TV'}
+            </span>
             {currentItem.year && (
-              <Badge variant="secondary" className="bg-black/60 backdrop-blur-sm text-white border-white/30">
-                {currentItem.year}
-              </Badge>
+              <>
+                <span className="text-white/40">•</span>
+                <span>{currentItem.year}</span>
+              </>
+            )}
+            {typeof currentItem.rating === 'number' && currentItem.rating > 0 && (
+              <>
+                <span className="text-white/40">•</span>
+                <span className="inline-flex items-center gap-1 text-white">
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  {currentItem.rating.toFixed(1)}
+                </span>
+              </>
             )}
           </div>
 
@@ -298,9 +284,28 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
             {currentItem.title}
           </h1>
 
-          <p className="text-gray-200 text-sm leading-relaxed line-clamp-3 max-w-xl">
+          <p className="text-white/75 text-xs sm:text-sm leading-relaxed line-clamp-2 max-w-xl">
             {currentItem.overview}
           </p>
+
+          {onItemClick && (
+            <div className="pt-1.5">
+              <Button
+                type="button"
+                size="sm"
+                onPointerDown={(e) => e.stopPropagation()}
+                onTouchStart={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onItemClick(currentItem);
+                }}
+                className="rounded-lg px-5 min-h-[40px] bg-white text-black hover:bg-white/90 gap-1.5 font-semibold shadow-none"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                Tonton Sekarang
+              </Button>
+            </div>
+          )}
         </div>
       </div>
 

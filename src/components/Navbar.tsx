@@ -1,7 +1,7 @@
 "use client"
 
 import { Link, useLocation } from "react-router-dom"
-import { Film, Tv, Heart, Clock, List, LogOut, LogIn, User, Compass, SquareLibrary, RefreshCw, Home } from "lucide-react"
+import { Film, Tv, Heart, Clock, List, LogOut, LogIn, User, Compass, SquareLibrary, RefreshCw, Home, LayoutDashboard } from "lucide-react"
 import { Button } from "./ui/button"
 import { useNavigate } from "react-router-dom"
 import { supabase } from "@/integrations/supabase/client"
@@ -20,11 +20,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useUserProfile } from "@/hooks/useUserProfile"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/contexts/AuthContext"
+import { useIsAdmin } from "@/hooks/useIsAdmin"
 import { LogoImage } from "@/components/LogoImage"
 import { ThemeToggle } from "@/components/ThemeToggle"
 
 const Navbar = () => {
   const { user } = useAuth()
+  const { isAdmin } = useIsAdmin()
   const [scrolled, setScrolled] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
@@ -188,13 +190,21 @@ const Navbar = () => {
                         <span>Watchlist</span>
                     </Link>
                     </DropdownMenuItem>
-                    {user?.id === import.meta.env.VITE_ALLOWED_ADMIN_ID && (
-                      <DropdownMenuItem asChild className="rounded-xl text-[#0AC4E0] focus:text-[#0AC4E0] focus:bg-[#0AC4E0]/10">
-                        <Link to="/import-collection" className="cursor-pointer">
-                            <RefreshCw className="mr-2 h-4 w-4" />
-                            <span>Import Items</span>
-                        </Link>
-                      </DropdownMenuItem>
+                    {isAdmin && (
+                      <>
+                        <DropdownMenuItem asChild className="rounded-xl text-primary focus:text-primary focus:bg-primary/10 font-semibold">
+                          <Link to="/admin" className="cursor-pointer">
+                            <LayoutDashboard className="mr-2 h-4 w-4" />
+                            <span>Admin Studio</span>
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild className="rounded-xl text-[#0AC4E0] focus:text-[#0AC4E0] focus:bg-[#0AC4E0]/10">
+                          <Link to="/import-collection" className="cursor-pointer">
+                              <RefreshCw className="mr-2 h-4 w-4" />
+                              <span>Import Items</span>
+                          </Link>
+                        </DropdownMenuItem>
+                      </>
                     )}
                     <DropdownMenuItem asChild className="rounded-xl">
                     <Link to="/collections" className="cursor-pointer">

@@ -306,12 +306,158 @@ export type Database = {
           }
         ]
       }
+      admin_users: {
+        Row: {
+          user_id: string
+          role: string
+          created_at: string
+        }
+        Insert: {
+          user_id: string
+          role?: string
+          created_at?: string
+        }
+        Update: {
+          user_id?: string
+          role?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      page_sections: {
+        Row: {
+          id: string
+          page_key: string
+          slug: string
+          title: string
+          subtitle: string | null
+          badge_text: string | null
+          icon: string
+          accent_color: string
+          layout_type: string
+          source_type: string
+          source_config: Json
+          sort_order: number
+          is_active: boolean
+          show_view_all: boolean
+          visible_on: string
+          schedule_start: string | null
+          schedule_end: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          page_key: string
+          slug: string
+          title: string
+          subtitle?: string | null
+          badge_text?: string | null
+          icon?: string
+          accent_color?: string
+          layout_type?: string
+          source_type?: string
+          source_config?: Json
+          sort_order?: number
+          is_active?: boolean
+          show_view_all?: boolean
+          visible_on?: string
+          schedule_start?: string | null
+          schedule_end?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          page_key?: string
+          slug?: string
+          title?: string
+          subtitle?: string | null
+          badge_text?: string | null
+          icon?: string
+          accent_color?: string
+          layout_type?: string
+          source_type?: string
+          source_config?: Json
+          sort_order?: number
+          is_active?: boolean
+          show_view_all?: boolean
+          visible_on?: string
+          schedule_start?: string | null
+          schedule_end?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      page_section_items: {
+        Row: {
+          id: string
+          section_id: string
+          media_id: number
+          media_type: string
+          title: string
+          poster_path: string | null
+          backdrop_path: string | null
+          overview: string | null
+          release_date: string | null
+          vote_average: number | null
+          custom_tagline: string | null
+          custom_badge: string | null
+          sort_order: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          section_id: string
+          media_id: number
+          media_type: string
+          title: string
+          poster_path?: string | null
+          backdrop_path?: string | null
+          overview?: string | null
+          release_date?: string | null
+          vote_average?: number | null
+          custom_tagline?: string | null
+          custom_badge?: string | null
+          sort_order?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          section_id?: string
+          media_id?: number
+          media_type?: string
+          title?: string
+          poster_path?: string | null
+          backdrop_path?: string | null
+          overview?: string | null
+          release_date?: string | null
+          vote_average?: number | null
+          custom_tagline?: string | null
+          custom_badge?: string | null
+          sort_order?: number
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "page_section_items_section_id_fkey"
+            columns: ["section_id"]
+            isOneToOne: false
+            referencedRelation: "page_sections"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

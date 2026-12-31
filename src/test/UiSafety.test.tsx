@@ -7,6 +7,20 @@ import { PosterCard } from '@/components/mobile/PosterCard';
 import { BottomNav } from '@/components/mobile/BottomNav';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ToastProvider } from '@/components/mobile/Toast';
+import { HeroSection } from '@/components/HeroSection';
+import { RankedTop10Row } from '@/components/sections/RankedTop10Row';
+import { BackdropCarouselRow } from '@/components/sections/BackdropCarouselRow';
+import { FeaturedSpotlightSection } from '@/components/sections/FeaturedSpotlightSection';
+import { BentoShowcaseSection } from '@/components/sections/BentoShowcaseSection';
+import { MobileRankedTop10Row } from '@/components/mobile/sections/MobileRankedTop10Row';
+import { MobileBackdropRow } from '@/components/mobile/sections/MobileBackdropRow';
+import { MobileFeaturedSpotlight } from '@/components/mobile/sections/MobileFeaturedSpotlight';
+import { MobileBentoShowcase } from '@/components/mobile/sections/MobileBentoShowcase';
+import { MobileCategorySwitcher } from '@/components/mobile/MobileCategorySwitcher';
+import { ContentDataTable } from '@/components/admin/ContentDataTable';
+import { AdminSidebar } from '@/components/admin/AdminSidebar';
+import { DEFAULT_PAGE_SECTIONS } from '@/config/defaultPageSections';
+import { ResolvedMediaItem } from '@/services/sectionResolver';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -23,6 +37,29 @@ const TestWrapper = ({ children }: { children: React.ReactNode }) => (
     </ToastProvider>
   </QueryClientProvider>
 );
+
+const NULL_SAFE_ITEMS: ResolvedMediaItem[] = [
+  {
+    id: 501,
+    title: 'Edge Case Film',
+    poster_path: null,
+    backdrop_path: null,
+    overview: undefined,
+    vote_average: undefined,
+    release_date: undefined,
+    media_type: 'movie',
+  },
+  {
+    id: 502,
+    name: 'Edge Case Series',
+    poster_path: '/poster2.jpg',
+    backdrop_path: '/backdrop2.jpg',
+    overview: 'Series description',
+    vote_average: 8.7,
+    first_air_date: '2024-02-01',
+    media_type: 'tv',
+  },
+];
 
 describe('🛡️ UI Safety & Anti-Crash Smoke Tests', () => {
   test('MovieCard renders correctly with valid props', () => {
@@ -64,9 +101,9 @@ describe('🛡️ UI Safety & Anti-Crash Smoke Tests', () => {
     render(
       <TestWrapper>
         <PosterCard
-          id={201}
+          id="201"
           title="Mobile Film Test"
-          posterPath={null}
+          poster=""
           type="movie"
         />
       </TestWrapper>
@@ -85,6 +122,77 @@ describe('🛡️ UI Safety & Anti-Crash Smoke Tests', () => {
     expect(screen.getByText('Beranda')).toBeInTheDocument();
     expect(screen.getByText('Jelajahi')).toBeInTheDocument();
     expect(screen.getByText('Cari')).toBeInTheDocument();
+  });
+
+  test('Desktop dynamic layout variants render safely with null/missing fields', () => {
+    render(
+      <TestWrapper>
+        <HeroSection trending={NULL_SAFE_ITEMS} badgeText="TRENDING" />
+        <RankedTop10Row title="Top 10 Test" items={NULL_SAFE_ITEMS} isLoading={false} />
+        <BackdropCarouselRow title="Backdrop Test" items={NULL_SAFE_ITEMS} isLoading={false} />
+        <FeaturedSpotlightSection title="Spotlight Test" items={NULL_SAFE_ITEMS} isLoading={false} />
+        <BentoShowcaseSection title="Bento Test" items={NULL_SAFE_ITEMS} isLoading={false} />
+      </TestWrapper>
+    );
+
+    expect(screen.getByText('Top 10 Test')).toBeInTheDocument();
+    expect(screen.getByText('Backdrop Test')).toBeInTheDocument();
+    expect(screen.getByText('Bento Test')).toBeInTheDocument();
+  });
+
+  test('Mobile dynamic layout variants & category switcher render safely with null/missing fields', () => {
+    const noop = () => {};
+    render(
+      <TestWrapper>
+        <MobileCategorySwitcher active="home" />
+        <MobileRankedTop10Row title="Mobile Top 10" items={NULL_SAFE_ITEMS} isLoading={false} onItemClick={noop} />
+        <MobileBackdropRow title="Mobile Backdrop" items={NULL_SAFE_ITEMS} isLoading={false} onItemClick={noop} />
+        <MobileFeaturedSpotlight title="Mobile Spotlight" items={NULL_SAFE_ITEMS} isLoading={false} onItemClick={noop} />
+        <MobileBentoShowcase title="Mobile Bento" items={NULL_SAFE_ITEMS} isLoading={false} onItemClick={noop} />
+      </TestWrapper>
+    );
+
+    expect(screen.getByRole('button', { name: 'Semua' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Film' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Serial TV' })).toBeInTheDocument();
+    expect(screen.getByText('Mobile Top 10')).toBeInTheDocument();
+    expect(screen.getByText('Mobile Backdrop')).toBeInTheDocument();
+    expect(screen.getByText('Mobile Bento')).toBeInTheDocument();
+  });
+
+  test('Admin CMS Sidebar & ContentDataTable render safely', () => {
+    const noop = () => {};
+    render(
+      <TestWrapper>
+        <AdminSidebar
+          activeView="overview"
+          onSelectView={noop}
+          onOpenTemplates={noop}
+          counts={{ all: 34, home: 11, movies: 12, tv: 11 }}
+          dbConnected
+          canMutate
+          userEmail="admin@enjunpilem.id"
+        />
+        <ContentDataTable
+          sections={DEFAULT_PAGE_SECTIONS.home.slice(0, 3)}
+          totalCount={11}
+          showPageColumn
+          canReorder={false}
+          statusFilter="all"
+          onStatusFilterChange={noop}
+          onReorder={noop}
+          onToggleActive={noop}
+          onEdit={noop}
+          onPreview={noop}
+          onDuplicate={noop}
+          onDelete={noop}
+        />
+      </TestWrapper>
+    );
+
+    expect(screen.getByText('Overview')).toBeInTheDocument();
+    expect(screen.getByText('Manajemen Konten Section')).toBeInTheDocument();
+    expect(screen.getByText('Top 10 Minggu Ini')).toBeInTheDocument();
   });
 
   test('ErrorBoundary catches runtime errors and shows fallback UI instead of White Screen', () => {

@@ -20,31 +20,18 @@ import {
   Star,
   Heart,
   Clock,
-  LogIn
+  Camera,
+  LayoutDashboard,
 } from 'lucide-react';
 import { useMobileAuth } from '@/hooks/useMobileAuth';
-import { useAuth } from '@/contexts/AuthContext';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { AvatarPicker } from '@/components/AvatarPicker';
-import { Camera } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToastHelpers } from '../Toast';
 import { useTheme } from '@/contexts/ThemeContext';
-
-interface UserProfile {
-  id: string;
-  name: string;
-  email: string;
-  avatar?: string;
-  joinDate: string;
-  stats: {
-    watchlistCount: number;
-    favoritesCount: number;
-    watchedCount: number;
-  };
-}
 
 interface SettingItem {
   id: string;
@@ -59,13 +46,12 @@ interface SettingItem {
   onToggle?: (value: boolean) => void;
 }
 
-// Real user data will be loaded from Supabase
-
 export const MobileProfile: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showSuccess, showInfo } = useToastHelpers();
   const { user: authUser, loading, signOut, getUserDisplayName, getUserInitials } = useMobileAuth();
+  const { isAdmin } = useIsAdmin();
   const { data: profile } = useUserProfile(authUser?.id);
   const avatarUrl = profile?.avatar_url || authUser?.avatar_url;
   const { theme, toggleTheme } = useTheme();
@@ -120,6 +106,19 @@ export const MobileProfile: React.FC = () => {
   };
 
   const settingItems: SettingItem[] = [
+    ...(isAdmin
+      ? [
+          {
+            id: 'admin-studio',
+            label: 'Admin Studio',
+            description: 'Kelola Beranda, Movies, dan TV Shows',
+            icon: LayoutDashboard,
+            type: 'navigation' as const,
+            badge: 'ADMIN',
+            onClick: () => navigate('/admin'),
+          },
+        ]
+      : []),
     {
       id: 'theme',
       label: isDarkMode ? 'Mode Gelap' : 'Mode Terang',

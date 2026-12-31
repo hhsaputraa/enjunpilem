@@ -1,7 +1,8 @@
 
 import axios from 'axios';
 import { tmdbConfig } from '@/config/env';
-import { TMDBList, TMDBMediaItem } from '@/types/tmdb';
+import { TMDBGenre, TMDBList, TMDBMediaItem } from '@/types/tmdb';
+import { DiscoverParams } from '@/types/cms';
 import { supabase } from '@/integrations/supabase/client';
 
 // Use environment configuration
@@ -195,7 +196,10 @@ export const searchContent = async (query: string) => {
   return response.data.results;
 };
 
-export const getImageUrl = (path: string, size: 'w185' | 'w300' | 'w500' | 'w780' | 'w1280' | 'original' = 'w500') => {
+export const getImageUrl = (
+  path: string,
+  size: 'w92' | 'w185' | 'w300' | 'w342' | 'w500' | 'w780' | 'w1280' | 'original' = 'w500'
+) => {
   if (!path) return '/placeholder.svg';
   return `${IMAGE_BASE_URL}/${size}${path}`;
 };
@@ -360,6 +364,174 @@ export const getDiscoverTV = async (genreId?: string, page: number = 1) => {
 export const getHarryPotterCollection = async () => {
   const response = await axios.get(`${BASE_URL}/collection/1241?api_key=${API_KEY}`);
   return response.data.parts;
+};
+
+// ============================================================================
+// Extended TMDB endpoints for Dynamic CMS & Multi-Source Content Engine
+// ============================================================================
+
+export const getTrendingByType = (
+  mediaType: 'all' | 'movie' | 'tv' = 'all',
+  timeWindow: 'day' | 'week' = 'week',
+  page: number = 1
+): Promise<{ items: TMDBMediaItem[]; totalPages: number }> => {
+  return fetchWithCache(`trending_${mediaType}_${timeWindow}_${page}`, async () => {
+    const response = await axios.get(
+      `${BASE_URL}/trending/${mediaType}/${timeWindow}?api_key=${API_KEY}&page=${page}`
+    );
+    const results: TMDBMediaItem[] = (response.data.results || []).map((item: TMDBMediaItem) => ({
+      ...item,
+      media_type: item.media_type || (mediaType === 'all' ? (item.first_air_date ? 'tv' : 'movie') : mediaType),
+    }));
+    return { items: results, totalPages: response.data.total_pages || 1 };
+  });
+};
+
+export const getUpcomingMovies = (
+  page: number = 1
+): Promise<{ items: TMDBMediaItem[]; totalPages: number }> => {
+  return fetchWithCache(`upcoming_movies_${page}`, async () => {
+    const response = await axios.get(`${BASE_URL}/movie/upcoming?api_key=${API_KEY}&page=${page}`);
+    const results: TMDBMediaItem[] = (response.data.results || []).map((item: TMDBMediaItem) => ({
+      ...item,
+      media_type: 'movie',
+    }));
+    return { items: results, totalPages: response.data.total_pages || 1 };
+  });
+};
+
+export const getOnTheAirTVShows = (
+  page: number = 1
+): Promise<{ items: TMDBMediaItem[]; totalPages: number }> => {
+  return fetchWithCache(`on_the_air_tv_${page}`, async () => {
+    const response = await axios.get(`${BASE_URL}/tv/on_the_air?api_key=${API_KEY}&page=${page}`);
+    const results: TMDBMediaItem[] = (response.data.results || []).map((item: TMDBMediaItem) => ({
+      ...item,
+      media_type: 'tv',
+    }));
+    return { items: results, totalPages: response.data.total_pages || 1 };
+  });
+};
+
+export const discoverMedia = (
+  params: DiscoverParams,
+  page: number = 1
+): Promise<{ items: TMDBMediaItem[]; totalPages: number }> => {
+  const mediaType = params.media_type === 'tv' ? 'tv' : 'movie';
+  const queryParams: Record<string, string | number | boolean> = {
+    api_key: API_KEY,
+    page,
+    include_adult: false,
+    sort_by: params.sort_by || 'popularity.desc',
+  };
+
+  if (params.with_genres && params.with_genres.length > 0) {
+    queryParams.with_genres = params.with_genres.join(',');
+  }
+  if (params.without_genres && params.without_genres.length > 0) {
+    queryParams.without_genres = params.without_genres.join(',');
+  }
+  if (params.with_original_language) {
+    queryParams.with_original_language = params.with_original_language;
+  }
+  if (mediaType === 'tv' && params.with_networks && params.with_networks.length > 0) {
+    queryParams.with_networks = params.with_networks.join('|');
+  }
+  if (params.with_companies && params.with_companies.length > 0) {
+    queryParams.with_companies = params.with_companies.join('|');
+  }
+  if (typeof params.vote_average_gte === 'number' && params.vote_average_gte > 0) {
+    queryParams['vote_average.gte'] = params.vote_average_gte;
+  }
+  if (typeof params.vote_count_gte === 'number' && params.vote_count_gte > 0) {
+    queryParams['vote_count.gte'] = params.vote_count_gte;
+  }
+  if (typeof params.year_gte === 'number' && params.year_gte > 1900) {
+    const dateKey = mediaType === 'movie' ? 'primary_release_date.gte' : 'first_air_date.gte';
+    queryParams[dateKey] = `${params.year_gte}-01-01`;
+  }
+  if (typeof params.year_lte === 'number' && params.year_lte > 1900) {
+    const dateKey = mediaType === 'movie' ? 'primary_release_date.lte' : 'first_air_date.lte';
+    queryParams[dateKey] = `${params.year_lte}-12-31`;
+  }
+
+  const cacheKey = `discover_${mediaType}_${JSON.stringify(queryParams)}`;
+  return fetchWithCache(cacheKey, async () => {
+    const response = await axios.get(`${BASE_URL}/discover/${mediaType}`, {
+      params: queryParams,
+    });
+    const results: TMDBMediaItem[] = (response.data.results || []).map((item: TMDBMediaItem) => ({
+      ...item,
+      media_type: mediaType,
+    }));
+    return {
+      items: results,
+      totalPages: Math.min(response.data.total_pages || 1, 500),
+    };
+  });
+};
+
+export const getGenres = (mediaType: 'movie' | 'tv'): Promise<TMDBGenre[]> => {
+  return fetchWithCache(`genres_${mediaType}`, async () => {
+    const response = await axios.get(`${BASE_URL}/genre/${mediaType}/list`, {
+      params: { api_key: API_KEY },
+    });
+    return (response.data.genres || []) as TMDBGenre[];
+  });
+};
+
+export const getTMDBCollectionById = (
+  collectionId: number
+): Promise<{ name: string; overview: string; items: TMDBMediaItem[]; totalPages: number }> => {
+  return fetchWithCache(`collection_${collectionId}`, async () => {
+    const response = await axios.get(`${BASE_URL}/collection/${collectionId}`, {
+      params: { api_key: API_KEY },
+    });
+    const parts: TMDBMediaItem[] = (response.data.parts || []).map((part: TMDBMediaItem) => ({
+      ...part,
+      media_type: 'movie',
+    }));
+    // Sort chronologically so franchises read nicely
+    parts.sort((a, b) => {
+      const da = a.release_date || '9999-99-99';
+      const db = b.release_date || '9999-99-99';
+      return da.localeCompare(db);
+    });
+    return {
+      name: response.data.name || 'Collection',
+      overview: response.data.overview || '',
+      items: parts,
+      totalPages: 1,
+    };
+  });
+};
+
+export interface TMDBCollectionSearchResult {
+  id: number;
+  name: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  overview?: string;
+}
+
+export const searchTMDBCollections = async (
+  query: string
+): Promise<TMDBCollectionSearchResult[]> => {
+  if (!query.trim()) return [];
+  const response = await axios.get(`${BASE_URL}/search/collection`, {
+    params: {
+      api_key: API_KEY,
+      query: query.trim(),
+    },
+  });
+  return (response.data.results || []) as TMDBCollectionSearchResult[];
+};
+
+export const getListById = (
+  listId: string | number,
+  page: number = 1
+): Promise<{ items: TMDBMediaItem[]; totalPages: number }> => {
+  return fetchListItems(listId, page);
 };
 
 // Define the type for watched episodes

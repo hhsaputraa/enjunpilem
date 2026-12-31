@@ -1,12 +1,12 @@
 import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { useIsMobile } from "./hooks/use-mobile";
 import { AuthGuard } from "./components/AuthGuard";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { AuthProvider } from "./contexts/AuthContext";
 import { PageLoading } from "./components/mobile/Skeletons";
-import { ErrorBoundary } from "./components/ErrorBoundary"
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 
 // ─── EAGER IMPORTS — critical path, harus ada sebelum apapun render ───────────
@@ -47,9 +47,13 @@ const DetailListCollectionRouter = lazy(() => import("./pages/DetailListCollecti
 const SharedFilms = lazy(() => import("./pages/SharedFilms"));
 const ImportCollection = lazy(() => import("./pages/ImportCollection"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
+const Admin = lazy(() => import("./pages/Admin"));
 
 // Mobile Pages (Lazy — not on critical path)
 const MobileExplore = lazy(() => import("./components/mobile/pages/MobileExplore").then(m => ({ default: m.MobileExplore })));
+const MobileMovies = lazy(() => import("./components/mobile/pages/MobileMovies").then(m => ({ default: m.MobileMovies })));
+const MobileTVShows = lazy(() => import("./components/mobile/pages/MobileTVShows").then(m => ({ default: m.MobileTVShows })));
+const MobileAdmin = lazy(() => import("./components/mobile/pages/MobileAdmin").then(m => ({ default: m.MobileAdmin })));
 const MobileSearch = lazy(() => import("./components/mobile/pages/MobileSearch").then(m => ({ default: m.MobileSearch })));
 const MobileWatchlist = lazy(() => import("./components/mobile/pages/MobileWatchlist").then(m => ({ default: m.MobileWatchlist })));
 const MobileProfile = lazy(() => import("./components/mobile/pages/MobileProfile").then(m => ({ default: m.MobileProfile })));
@@ -80,6 +84,8 @@ const SilentSuspense = ({ children }: { children: React.ReactNode }) => (
 
 const Layout = () => {
   const isMobile = useIsMobile();
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith("/admin");
 
   // ─── MOBILE LAYOUT ──────────────────────────────────────────────────────────
   if (isMobile) {
@@ -97,6 +103,10 @@ const Layout = () => {
           */}
           <Routes>
             <Route path="/" element={<MobileHome />} />
+            <Route path="/navmovies" element={<Suspense fallback={<PageLoading />}><MobileMovies /></Suspense>} />
+            <Route path="/navtvshows" element={<Suspense fallback={<PageLoading />}><MobileTVShows /></Suspense>} />
+            <Route path="/admin" element={<Suspense fallback={<PageLoading />}><MobileAdmin /></Suspense>} />
+            <Route path="/import-collection" element={<Suspense fallback={<PageLoading />}><ImportCollection /></Suspense>} />
             <Route path="/explore" element={<Suspense fallback={<PageLoading />}><MobileExplore /></Suspense>} />
             <Route path="/search" element={<Suspense fallback={<PageLoading />}><MobileSearch /></Suspense>} />
             <Route path="/watchlist" element={<Suspense fallback={<PageLoading />}><MobileWatchlist /></Suspense>} />
@@ -123,7 +133,7 @@ const Layout = () => {
   return (
     <TooltipProvider>
       <ScrollToTop />
-      <SilentSuspense><Navbar /></SilentSuspense>
+      {!isAdminRoute && <SilentSuspense><Navbar /></SilentSuspense>}
       <main>
         <SilentSuspense><Toaster /></SilentSuspense>
         <SilentSuspense><Sonner /></SilentSuspense>
@@ -143,6 +153,7 @@ const Layout = () => {
             <Route path="/more-collection" element={<MoreCollection />} />
             <Route path="/detail-list-collection" element={<DetailListCollectionRouter />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="/import-collection" element={<ImportCollection />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="*" element={<NotFound />} />
@@ -150,7 +161,7 @@ const Layout = () => {
           </Routes>
         </Suspense>
       </main>
-      <SilentSuspense><Footer /></SilentSuspense>
+      {!isAdminRoute && <SilentSuspense><Footer /></SilentSuspense>}
     </TooltipProvider>
   );
 };
@@ -158,15 +169,15 @@ const Layout = () => {
 const App = () => (
   <ThemeProvider>
     <QueryClientProvider client={queryClient}>
-    <BrowserRouter>
-      <AuthProvider>
-        <ErrorBoundary>
-          <AuthGuard>
-            <Layout />
-          </AuthGuard>
-        </ErrorBoundary>
-      </AuthProvider>
-    </BrowserRouter>
+      <BrowserRouter>
+        <AuthProvider>
+          <ErrorBoundary>
+            <AuthGuard>
+              <Layout />
+            </AuthGuard>
+          </ErrorBoundary>
+        </AuthProvider>
+      </BrowserRouter>
     </QueryClientProvider>
   </ThemeProvider>
 );
