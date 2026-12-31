@@ -383,7 +383,7 @@ export const MobileProfile: React.FC = () => {
           <div className="text-center space-y-2 py-6 border-t border-border/50">
             <div className="text-sm font-medium">EnjunPilem</div>
             <div className="text-xs text-muted-foreground">
-              Versi 2.0.0 • Build 2024.01
+              Versi 2.0.0
             </div>
             <div className="text-xs text-muted-foreground flex items-center justify-center gap-1">
               Made with <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" /> for movie lovers
