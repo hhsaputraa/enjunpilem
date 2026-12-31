@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MovieCard } from '@/components/MovieCard';
@@ -20,6 +20,7 @@ import { MobileCategorySwitcher } from '@/components/mobile/MobileCategorySwitch
 import { ContentDataTable } from '@/components/admin/ContentDataTable';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { DEFAULT_PAGE_SECTIONS } from '@/config/defaultPageSections';
+import DetailListCollection from '@/pages/DetailListCollection';
 import { ResolvedMediaItem } from '@/services/sectionResolver';
 
 const queryClient = new QueryClient({
@@ -193,6 +194,52 @@ describe('🛡️ UI Safety & Anti-Crash Smoke Tests', () => {
     expect(screen.getByText('Overview')).toBeInTheDocument();
     expect(screen.getByText('Manajemen Konten Section')).toBeInTheDocument();
     expect(screen.getByText('Top 10 Minggu Ini')).toBeInTheDocument();
+  });
+
+  test('DetailListCollection renders safely, switches to editorial list view, and filters items', async () => {
+    const mockQueryFn = async () => ({
+      items: NULL_SAFE_ITEMS,
+      totalPages: 2,
+    });
+
+    render(
+      <TestWrapper>
+        <DetailListCollection
+          title="Kurasi Spesial"
+          subtitle="Kumpulan film & serial pilihan"
+          queryKey="test-detail-list"
+          collectionId="test-detail-list"
+          queryFn={mockQueryFn}
+        />
+      </TestWrapper>
+    );
+
+    expect(screen.getByText('Kurasi Spesial')).toBeInTheDocument();
+    expect(await screen.findByText('Edge Case Film')).toBeInTheDocument();
+    expect(screen.getByText('Edge Case Series')).toBeInTheDocument();
+
+    // Switch to real List View
+    fireEvent.click(screen.getByRole('button', { name: 'Tampilan List' }));
+    expect(screen.getByText('Series description')).toBeInTheDocument();
+
+    // Filter by keyword
+    const searchInput = screen.getByPlaceholderText('Filter judul atau tahun...');
+    fireEvent.change(searchInput, { target: { value: 'Series' } });
+    expect(screen.getByText('Edge Case Series')).toBeInTheDocument();
+    expect(screen.queryByText('Edge Case Film')).not.toBeInTheDocument();
+
+    // Jump-to-Page validation rejects numbers exceeding totalPages (2)
+    const jumpInput = screen.getByLabelText('Loncat ke halaman');
+    fireEvent.change(jumpInput, { target: { value: '99' } });
+    expect(screen.getByRole('alert')).toHaveTextContent('Maksimal halaman 2');
+    fireEvent.submit(jumpInput.closest('form')!);
+    expect(screen.getByRole('alert')).toHaveTextContent('Halaman maksimal 2');
+
+    // Valid page number clears error and submits cleanly on Enter
+    fireEvent.change(jumpInput, { target: { value: '2' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.submit(jumpInput.closest('form')!);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   test('ErrorBoundary catches runtime errors and shows fallback UI instead of White Screen', () => {

@@ -63,6 +63,7 @@ const DetailListCollectionRouter = () => {
     return (
       <DetailListCollection
         title={cmsSection.title}
+        subtitle={cmsSection.subtitle}
         queryKey={`cms-section-${cmsSection.slug}`}
         queryFn={(page: number) => resolveSectionItems(cmsSection, page, { applyLimit: false })}
         collectionId={cmsSection.slug}
@@ -75,6 +76,11 @@ const DetailListCollectionRouter = () => {
     return (
       <DetailListCollection
         title={discoverTitle}
+        subtitle={
+          parsedDiscover.media_type === 'tv'
+            ? 'Katalog serial TV terkurasi berdasarkan filter kategori'
+            : 'Katalog film terkurasi berdasarkan filter kategori'
+        }
         queryKey={`discover-${discoverRaw}`}
         queryFn={(page: number) => discoverMedia(parsedDiscover, page)}
         collectionId={discoverTitle}
@@ -154,6 +160,7 @@ const DetailListCollectionRouter = () => {
   return (
     <DetailListCollection
       title={collection.title}
+      subtitle={collection.description}
       queryKey={queryKey}
       queryFn={queryFn}
       collectionId={queryKey}

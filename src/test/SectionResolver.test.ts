@@ -4,6 +4,8 @@ import { DEFAULT_PAGE_SECTIONS, getDefaultSectionBySlug, SECTION_TEMPLATES } fro
 import { getSafeMediaType, getSafeRating, getSafeTitle, getSafeYear } from '@/lib/cmsIcons';
 import { buildDiscoverUrl } from '@/components/sections/QuickChipsSection';
 import { slugifySection } from '@/services/cms';
+import { fetchNormalizedCatalogPage } from '@/pages/DetailListCollection';
+import { TMDBMediaItem } from '@/types/tmdb';
 
 describe('Dynamic CMS Resolver, Helpers & Starter Pack', () => {
   test('DEFAULT_PAGE_SECTIONS covers home, movies, and tv with rich layout variety', () => {
@@ -133,5 +135,54 @@ describe('Dynamic CMS Resolver, Helpers & Starter Pack', () => {
     });
     expect(withoutSlug).toContain('/detail-list-collection?discover=');
     expect(withoutSlug).toContain('title=Action');
+  });
+
+  test('fetchNormalizedCatalogPage enforces exactly 24 unique items per page from 20-item source pages', async () => {
+    const makeItem = (id: number): TMDBMediaItem => ({
+      id,
+      title: `Film #${id}`,
+      poster_path: `/p${id}.jpg`,
+      media_type: 'movie',
+    });
+
+    const mock20PerPage = async (sourcePage: number) => {
+      const start = (sourcePage - 1) * 20 + 1;
+      const items = Array.from({ length: 20 }, (_, i) => makeItem(start + i));
+      return { items, totalPages: 3 }; // 60 total items -> 3 pages of 24 (24, 24, 12)
+    };
+
+    const page1 = await fetchNormalizedCatalogPage(mock20PerPage, 1, 24);
+    expect(page1.items).toHaveLength(24);
+    expect(page1.items[0].id).toBe(1);
+    expect(page1.items[23].id).toBe(24);
+    expect(page1.totalPages).toBe(3);
+
+    const page2 = await fetchNormalizedCatalogPage(mock20PerPage, 2, 24);
+    expect(page2.items).toHaveLength(24);
+    expect(page2.items[0].id).toBe(25);
+    expect(page2.items[23].id).toBe(48);
+
+    const page3 = await fetchNormalizedCatalogPage(mock20PerPage, 3, 24);
+    expect(page3.items).toHaveLength(12);
+    expect(page3.items[0].id).toBe(49);
+    expect(page3.items[11].id).toBe(60);
+  });
+
+  test('fetchNormalizedCatalogPage paginates single-page large lists into 24-item chunks', async () => {
+    const all30: TMDBMediaItem[] = Array.from({ length: 30 }, (_, i) => ({
+      id: i + 1,
+      title: `Curated #${i + 1}`,
+      poster_path: `/c${i + 1}.jpg`,
+      media_type: 'movie',
+    }));
+
+    const singleSource = async () => ({ items: all30, totalPages: 1 });
+    const p1 = await fetchNormalizedCatalogPage(singleSource, 1, 24);
+    const p2 = await fetchNormalizedCatalogPage(singleSource, 2, 24);
+
+    expect(p1.items).toHaveLength(24);
+    expect(p1.totalPages).toBe(2);
+    expect(p2.items).toHaveLength(6);
+    expect(p2.items[0].id).toBe(25);
   });
 });
