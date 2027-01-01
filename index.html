@@ -65,8 +65,8 @@
     <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
     <link rel="dns-prefetch" href="https://api.themoviedb.org" />
     <link rel="dns-prefetch" href="https://image.tmdb.org" />
-    <!-- Supabase — dipakai untuk auth, preconnect agar koneksi siap lebih cepat -->
-    <link rel="preconnect" href="https://supabase.co" crossorigin />
+    <!-- Supabase — diinjeksi otomatis dari VITE_SUPABASE_URL saat build/dev -->
+    <!-- SUPABASE_PRECONNECT -->
     <!-- Google OAuth hanya dipakai di halaman /auth, tidak perlu preconnect di semua halaman -->
     <link rel="dns-prefetch" href="https://accounts.google.com" />
 

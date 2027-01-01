@@ -1,18 +1,40 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
-  server: {
-    host: "::",
-    port: 8080,
-  },
-  plugins: [
-    react(),
-    mode === 'development' && componentTagger(),
-  ].filter(Boolean),
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  let supabaseOrigin = '';
+  if (env.VITE_SUPABASE_URL) {
+    try {
+      supabaseOrigin = new URL(env.VITE_SUPABASE_URL).origin;
+    } catch {
+      supabaseOrigin = '';
+    }
+  }
+
+  const supabasePreconnectPlugin: Plugin = {
+    name: 'supabase-preconnect',
+    transformIndexHtml(html) {
+      const tag = supabaseOrigin
+        ? `<link rel="preconnect" href="${supabaseOrigin}" crossorigin />\n    <link rel="dns-prefetch" href="${supabaseOrigin}" />`
+        : '';
+      return html.replace('<!-- SUPABASE_PRECONNECT -->', tag);
+    },
+  };
+
+  return {
+    server: {
+      host: "::",
+      port: 8080,
+    },
+    plugins: [
+      react(),
+      supabasePreconnectPlugin,
+      mode === 'development' && componentTagger(),
+    ].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -40,6 +62,31 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Rollup/Vite helpers & small shared deps harus masuk react-core agar tidak bocor ke chart-vendor / overlay-vendor
+          if (
+            id.includes('commonjsHelpers') ||
+            id.includes('vite/preload-helper') ||
+            id.includes('node_modules/tslib/') ||
+            id.includes('node_modules/clsx/') ||
+            id.includes('node_modules/@babel/runtime/') ||
+            id.includes('node_modules/react-is/')
+          ) {
+            return 'react-core';
+          }
+
+          // Shared Radix scroll-lock & a11y helpers masuk radix-primitives agar tidak circular ke radix-dialog / overlay-vendor
+          if (
+            id.includes('node_modules/aria-hidden/') ||
+            id.includes('node_modules/react-remove-scroll') ||
+            id.includes('node_modules/react-style-singleton/') ||
+            id.includes('node_modules/use-sidecar/') ||
+            id.includes('node_modules/use-callback-ref/') ||
+            id.includes('node_modules/get-nonce/') ||
+            id.includes('node_modules/detect-node-es/')
+          ) {
+            return 'radix-primitives';
+          }
+
           // React core — react + react-dom + scheduler harus satu instance
           // react-router-dom dipisah agar long task react-vendor lebih kecil
           if (id.includes('node_modules/react/') ||
@@ -145,4 +192,5 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-}));
+  };
+});

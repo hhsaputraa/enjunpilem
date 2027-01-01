@@ -3,24 +3,34 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import {
+  collectionItemsQueryKey,
+  CollectionItemRow,
+  fetchCollectionItems,
+} from '@/services/collectionItems';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, Trash2, Grid, List, Star, Search, ChevronUp, ChevronDown, Film } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { getImageUrl } from '@/services/tmdb';
+import { getImageUrl } from '@/utils/tmdbImage';
 import { Link } from 'react-router-dom';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { arrayMove } from '@dnd-kit/sortable';
+
+const MobileDeleteCollectionItemDialog = React.lazy(() =>
+  import('./MobileDeleteCollectionItemDialog').then((m) => ({
+    default: m.MobileDeleteCollectionItemDialog,
+  }))
+);
+
+function arrayMove<T>(array: T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || from >= array.length || to < 0 || to >= array.length) {
+    return array;
+  }
+  const next = array.slice();
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}
 
 interface MobileCollectionDetailsProps {
   collectionId: string;
@@ -30,22 +40,10 @@ interface MobileCollectionDetailsProps {
   description?: string | null;
   ownerName?: string | null;
   ownerAvatarUrl?: string | null;
+  headerActions?: React.ReactNode;
 }
 
-interface CollectionItem {
-  id: string;
-  media_id: number;
-  media_type: 'movie' | 'tv';
-  collection_id: string;
-  sort_order: number;
-  title: string | null;
-  name: string | null;
-  poster_path: string | null;
-  overview: string | null;
-  vote_average: number | null;
-  release_date: string | null;
-  first_air_date: string | null;
-}
+type CollectionItem = CollectionItemRow;
 
 type ViewMode = 'grid' | 'list';
 
@@ -59,6 +57,7 @@ export const MobileCollectionDetails: React.FC<MobileCollectionDetailsProps> = (
   description,
   ownerName,
   ownerAvatarUrl,
+  headerActions,
 }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -70,24 +69,11 @@ export const MobileCollectionDetails: React.FC<MobileCollectionDetailsProps> = (
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Automatically scroll to top when changing page
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [currentPage]);
+  const hasMountedPageRef = React.useRef(false);
 
   const { data: items, isLoading } = useQuery({
-    queryKey: ['collection-items', collectionId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('collection_items')
-        .select('*')
-        .eq('collection_id', collectionId)
-        .order('sort_order', { ascending: true })
-        .order('added_at', { ascending: true });
-
-      if (error) throw error;
-      return (data || []) as CollectionItem[];
-    },
+    queryKey: collectionItemsQueryKey(collectionId, 'compact'),
+    queryFn: () => fetchCollectionItems(collectionId, 'compact'),
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
@@ -102,12 +88,16 @@ export const MobileCollectionDetails: React.FC<MobileCollectionDetailsProps> = (
     setCurrentPage(1);
   }, [deferredSearchQuery]);
 
-  // Scroll to top on page change
+  // Scroll to top on page change (skip initial mount)
   useEffect(() => {
+    if (!hasMountedPageRef.current) {
+      hasMountedPageRef.current = true;
+      return;
+    }
     const scrollContainer = document.querySelector('.overflow-y-auto');
-    if (scrollContainer) {
+    if (scrollContainer && scrollContainer.scrollTop > 0) {
       scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
+    } else if (window.scrollY > 0) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [currentPage]);
@@ -221,6 +211,10 @@ export const MobileCollectionDetails: React.FC<MobileCollectionDetailsProps> = (
           </div>
         </div>
 
+        {headerActions && (
+          <div className="flex items-center gap-2 flex-wrap">{headerActions}</div>
+        )}
+
         {/* Search & Layout Toggle Row */}
         <div className="flex items-center gap-2 w-full mt-1">
           <div className="relative flex-1">
@@ -297,7 +291,7 @@ export const MobileCollectionDetails: React.FC<MobileCollectionDetailsProps> = (
         <div className="space-y-4">
           {viewMode === 'grid' ? (
             <div className="grid grid-cols-2 gap-4">
-              {paginatedItems.map((item) => {
+              {paginatedItems.map((item, idx) => {
                 const title = item.title || item.name || 'Unknown';
                 const rating = item.vote_average || 0;
                 const year = item.release_date || item.first_air_date
@@ -305,15 +299,18 @@ export const MobileCollectionDetails: React.FC<MobileCollectionDetailsProps> = (
                   : '';
                 
                 return (
-                  <div key={item.id} className="relative group rounded-2xl overflow-hidden bg-card/45 border border-border/40 shadow-sm flex flex-col">
+                  <div key={item.id} className="relative group rounded-2xl overflow-hidden bg-card/45 border border-border/40 shadow-sm flex flex-col [content-visibility:auto] [contain-intrinsic-size:290px]">
                     {/* Poster Wrapper */}
                     <Link to={`/${item.media_type === 'tv' ? 'tv' : 'movie'}/${item.media_id}`} className="aspect-[2/3] w-full block overflow-hidden bg-zinc-900 relative">
                       {item.poster_path ? (
                         <img
-                          src={getImageUrl(item.poster_path, 'w500')}
+                          src={getImageUrl(item.poster_path, 'w342')}
                           alt={title}
+                          width={185}
+                          height={278}
                           className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                          loading="lazy"
+                          loading={idx < 4 ? 'eager' : 'lazy'}
+                          decoding="async"
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">
@@ -323,7 +320,7 @@ export const MobileCollectionDetails: React.FC<MobileCollectionDetailsProps> = (
 
                       {/* Rating Badge */}
                       {rating > 0 && (
-                        <div className="absolute top-2 left-2 z-10 flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md border border-white/10 text-[9px] font-black text-yellow-500">
+                        <div className="absolute top-2 left-2 z-10 flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-black/80 border border-white/10 text-[9px] font-black text-yellow-500">
                           <Star className="w-2.5 h-2.5 fill-current" />
                           <span>{rating.toFixed(1)}</span>
                         </div>
@@ -378,7 +375,7 @@ export const MobileCollectionDetails: React.FC<MobileCollectionDetailsProps> = (
                 return (
                   <div
                     key={item.id}
-                    className="flex items-center gap-3 p-3 rounded-2xl border border-border/40 bg-card/40 backdrop-blur-sm"
+                    className="flex items-center gap-3 p-3 rounded-2xl border border-border/40 bg-card/60 [content-visibility:auto] [contain-intrinsic-size:108px]"
                   >
                     {/* Reordering Chevrons for Mobile (Touch-friendly reordering) */}
                     {!readOnly && (
@@ -408,10 +405,13 @@ export const MobileCollectionDetails: React.FC<MobileCollectionDetailsProps> = (
                       <div className="w-14 aspect-[2/3] rounded-xl overflow-hidden bg-muted flex-shrink-0 border border-border/40">
                         {item.poster_path ? (
                           <img
-                            src={getImageUrl(item.poster_path, 'w300')}
+                            src={getImageUrl(item.poster_path, 'w185')}
                             alt={title}
+                            width={56}
+                            height={84}
                             className="w-full h-full object-cover"
                             loading="lazy"
+                            decoding="async"
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">
@@ -525,30 +525,21 @@ export const MobileCollectionDetails: React.FC<MobileCollectionDetailsProps> = (
       )}
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="border-border bg-card text-card-foreground max-w-[90%] rounded-2xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-base font-bold text-center">Hapus dari Koleksi?</AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-center text-muted-foreground leading-relaxed mt-1">
-              Apakah Anda yakin ingin menghapus <span className="text-foreground font-black">"{itemToDelete?.title || itemToDelete?.name}"</span> dari daftar koleksi ini?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="flex-row gap-2 mt-4">
-            <AlertDialogCancel className="flex-1 bg-card border-border hover:bg-accent text-foreground rounded-xl h-12 mt-0">Batal</AlertDialogCancel>
-            <AlertDialogAction
-              className="flex-1 bg-destructive text-destructive-foreground hover:bg-destructive/95 rounded-xl h-12 font-bold"
-              onClick={() => {
-                if (itemToDelete) {
-                  deleteMutation.mutate(itemToDelete.id);
-                  setItemToDelete(null);
-                }
-              }}
-            >
-              Hapus
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {!readOnly && isDeleteDialogOpen && (
+        <React.Suspense fallback={null}>
+          <MobileDeleteCollectionItemDialog
+            open={isDeleteDialogOpen}
+            onOpenChange={setIsDeleteDialogOpen}
+            itemTitle={itemToDelete?.title || itemToDelete?.name}
+            onConfirm={() => {
+              if (itemToDelete) {
+                deleteMutation.mutate(itemToDelete.id);
+                setItemToDelete(null);
+              }
+            }}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 };

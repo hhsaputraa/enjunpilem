@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { PageLayout } from '../MobileLayout';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useMobileAuth } from '@/hooks/useMobileAuth';
 import { MobileCollectionDetails } from './MobileCollectionDetails';
 import { getImageUrl } from '@/services/tmdb';
-import { Plus, Globe, Lock, FolderHeart, Edit3, Trash2, ChevronLeft, Search } from 'lucide-react';
+import { prefetchSharedFilmsRoute } from '@/utils/prefetchSharedFilms';
+import { Plus, Globe, Lock, FolderHeart, Edit3, Trash2, ChevronLeft, ChevronRight, Compass, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -305,6 +307,28 @@ export const MobileCollections: React.FC<MobileCollectionsProps> = ({
 
   const listContent = (
     <div className="flex-1 overflow-y-auto px-4 pb-24 space-y-4 pt-4">
+      <Link
+        to="/shared-films"
+        onTouchStart={() => prefetchSharedFilmsRoute(queryClient, 'mobile')}
+        onMouseEnter={() => prefetchSharedFilmsRoute(queryClient, 'mobile')}
+        className="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/80 px-3.5 py-3 hover:border-primary/40 active:scale-[0.99] transition-all"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Compass className="h-4.5 w-4.5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground leading-tight">
+              Shared Films Komunitas
+            </p>
+            <p className="text-xs text-muted-foreground truncate mt-0.5">
+              Jelajahi &amp; salin koleksi film dari kurator lain
+            </p>
+          </div>
+        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </Link>
+
       {/* Premium Search Input (rendered if user has collections) */}
       {collections && collections.length > 0 && (
         <div className="relative w-full mb-2 group">

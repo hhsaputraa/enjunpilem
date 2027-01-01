@@ -8,7 +8,6 @@ import { supabase } from '@/integrations/supabase/client';
 // Use environment configuration
 const API_KEY = tmdbConfig.apiKey;
 const BASE_URL = tmdbConfig.baseUrl;
-const IMAGE_BASE_URL = tmdbConfig.imageBaseUrl;
 const ACCOUNT_ID = tmdbConfig.accountId;
 const SESSION_ID = tmdbConfig.sessionId;
 const ACCESS_TOKEN = tmdbConfig.accessToken;
@@ -196,24 +195,7 @@ export const searchContent = async (query: string) => {
   return response.data.results;
 };
 
-export const getImageUrl = (
-  path: string,
-  size: 'w92' | 'w185' | 'w300' | 'w342' | 'w500' | 'w780' | 'w1280' | 'original' = 'w500'
-) => {
-  if (!path) return '/placeholder.svg';
-  return `${IMAGE_BASE_URL}/${size}${path}`;
-};
-
-// Optimized image URL for different screen sizes
-export const getResponsiveImageUrl = (path: string) => {
-  if (!path) return '/placeholder.svg';
-
-  // Gunakan ukuran yang lebih kecil untuk mobile
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-  const size = isMobile ? 'w185' : 'w342'; // Changed from w300 to w185 to optimize download size and satisfy Google PageSpeed mobile metrics
-
-  return `${IMAGE_BASE_URL}/${size}${path}`;
-};
+export { getImageUrl, getResponsiveImageUrl } from '@/utils/tmdbImage';
 
 // Merge /similar + /recommendations, dedupe, prioritize /similar (genre/keyword based),
 // and filter out low-quality entries (no poster, very low vote_count).

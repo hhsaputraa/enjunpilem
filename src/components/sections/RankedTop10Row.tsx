@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Film } from 'lucide-react';
 import { ResolvedMediaItem } from '@/services/sectionResolver';
 import { getResponsiveImageUrl } from '@/services/tmdb';
 import { getSafeMediaType, getSafeTitle } from '@/lib/cmsIcons';
+import { cn } from '@/lib/utils';
 import { SectionHeader } from './SectionHeader';
 
 interface RankedTop10RowProps {
@@ -66,9 +67,9 @@ export const RankedTop10Row: React.FC<RankedTop10RowProps> = ({
         >
           {isLoading
             ? Array.from({ length: 6 }).map((_, idx) => (
-                <div key={idx} className="w-[225px] flex-shrink-0 snap-start flex items-end">
+                <div key={idx} className="flex-shrink-0 snap-start flex items-end">
                   <div className="w-12 h-24 rounded bg-muted/40 animate-pulse mr-1" />
-                  <div className="flex-1 aspect-[2/3] rounded-xl bg-muted/50 animate-pulse" />
+                  <div className="shrink-0 w-[160px] sm:w-[176px] aspect-[2/3] rounded-xl bg-muted/50 animate-pulse" />
                 </div>
               ))
             : items.slice(0, 10).map((item, idx) => {
@@ -80,12 +81,17 @@ export const RankedTop10Row: React.FC<RankedTop10RowProps> = ({
                   <Link
                     key={`${item.id}-${rank}`}
                     to={`/${mediaType}/${item.id}`}
-                    className="group relative flex items-end flex-shrink-0 snap-start w-[215px] sm:w-[235px]"
+                    className="group relative flex items-end flex-shrink-0 snap-start"
                   >
                     {/* Clean Editorial Rank Numeral */}
                     <span
                       aria-hidden="true"
-                      className="select-none font-black tabular-nums leading-[0.76] tracking-tighter text-[104px] sm:text-[124px] -mr-4 z-0 text-foreground/[0.08] group-hover:text-foreground/20 transition-colors"
+                      className={cn(
+                        'select-none shrink-0 font-black leading-[0.76] z-0 text-foreground/[0.08] group-hover:text-foreground/20 transition-colors',
+                        rank >= 10
+                          ? 'text-[92px] sm:text-[110px] tracking-[-0.11em] -mr-5 sm:-mr-6'
+                          : 'text-[104px] sm:text-[124px] tracking-tighter -mr-4'
+                      )}
                       style={{
                         WebkitTextStroke: '1.5px hsl(var(--foreground) / 0.28)',
                       }}
@@ -94,7 +100,7 @@ export const RankedTop10Row: React.FC<RankedTop10RowProps> = ({
                     </span>
 
                     {/* Clean Poster — Zero top badges or overlays */}
-                    <div className="relative z-10 flex-1 aspect-[2/3] rounded-xl overflow-hidden bg-muted ring-1 ring-border/40 group-hover:ring-foreground/30 transition-all duration-300 group-hover:-translate-y-1">
+                    <div className="relative z-10 shrink-0 w-[160px] sm:w-[176px] aspect-[2/3] rounded-xl overflow-hidden bg-muted ring-1 ring-border/40 group-hover:ring-foreground/30 transition-all duration-300 group-hover:-translate-y-1">
                       {item.poster_path ? (
                         <img
                           src={getResponsiveImageUrl(item.poster_path)}

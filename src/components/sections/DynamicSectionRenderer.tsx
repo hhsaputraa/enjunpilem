@@ -185,7 +185,7 @@ export const DynamicSectionRenderer: React.FC<DynamicSectionRendererProps> = ({
 
   if (section.layout_type === 'hero') {
     return (
-      <div className="h-[500px] sm:h-[60vh] lg:h-[70vh] mb-14 w-full">
+      <div className="h-[480px] sm:h-[62vh] lg:h-[72vh] min-h-[480px] max-h-[680px] mb-14 w-full">
         {loadingState ? (
           <HeroSkeleton />
         ) : items.length > 0 ? (

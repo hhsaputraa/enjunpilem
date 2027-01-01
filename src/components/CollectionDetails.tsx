@@ -1,42 +1,21 @@
-import { useState, useEffect, useMemo, useDeferredValue, memo } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import React, { useState, useEffect, useMemo, useDeferredValue, memo, lazy, Suspense } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import {
+  collectionItemsQueryKey,
+  CollectionItemRow,
+  fetchCollectionItems,
+} from '@/services/collectionItems';
 import { MovieCard } from '@/components/MovieCard';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, Trash2, Grid, List, GripVertical, Star, Search } from 'lucide-react';
+import { ChevronLeft, Grid, List, GripVertical, Star, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { useToast } from '@/hooks/use-toast';
-import { getImageUrl } from '@/services/tmdb';
-import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  DragEndEvent,
-} from '@dnd-kit/core';
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  rectSortingStrategy,
-  verticalListSortingStrategy,
-  useSortable,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { getImageUrl } from '@/utils/tmdbImage';
 import { Link } from 'react-router-dom';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+
+const SortableCollectionView = lazy(() =>
+  import('./SortableCollectionView').then((m) => ({ default: m.SortableCollectionView }))
+);
 
 interface CollectionDetailsProps {
   collectionId: string;
@@ -46,49 +25,17 @@ interface CollectionDetailsProps {
   description?: string | null;
   ownerName?: string | null;
   ownerAvatarUrl?: string | null;
+  headerActions?: React.ReactNode;
 }
 
-interface CollectionItem {
-  id: string;
-  media_id: number;
-  media_type: 'movie' | 'tv';
-  collection_id: string;
-  sort_order: number;
-  title: string | null;
-  name: string | null;
-  poster_path: string | null;
-  overview: string | null;
-  vote_average: number | null;
-  release_date: string | null;
-  first_air_date: string | null;
-}
+export type CollectionItem = CollectionItemRow;
 
 type ViewMode = 'grid' | 'list';
 
-// ---------------- Sortable Grid Item (Memoized) ----------------
-const SortableGridItem = memo(({
-  item,
-  onDelete,
-  readOnly = false,
-}: {
-  item: CollectionItem;
-  onDelete: (item: CollectionItem) => void;
-  readOnly?: boolean;
-}) => {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: item.id,
-    disabled: readOnly,
-  });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-    zIndex: isDragging ? 10 : 'auto' as const,
-  };
-
+// ---------------- Read-Only Grid Item (Memoized) ----------------
+const ReadOnlyGridItem = memo(({ item, priority = false }: { item: CollectionItem; priority?: boolean }) => {
   return (
-    <div ref={setNodeRef} style={style} className="relative group">
+    <div className="relative group [content-visibility:auto] [contain-intrinsic-size:280px]">
       <div className="relative">
         <MovieCard
           id={item.media_id}
@@ -98,88 +45,31 @@ const SortableGridItem = memo(({
           mediaType={item.media_type}
           voteAverage={item.vote_average || 0}
           releaseDate={item.release_date || item.first_air_date || undefined}
+          priority={priority}
         />
-        {!readOnly && (
-          <>
-            {/* Drag handle */}
-            <button
-              {...attributes}
-              {...listeners}
-              className="absolute top-2 left-2 p-1.5 rounded-md bg-background/80 backdrop-blur opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing z-10 hover:bg-background"
-              onClick={(e) => e.preventDefault()}
-              aria-label="Drag to reorder"
-            >
-              <GripVertical className="h-4 w-4" />
-            </button>
-            <Button
-              variant="destructive"
-              size="icon"
-              className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10 hover:bg-destructive/90 h-8 w-8"
-              onClick={(e) => {
-                e.preventDefault();
-                onDelete(item);
-              }}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </>
-        )}
       </div>
     </div>
   );
 });
-SortableGridItem.displayName = 'SortableGridItem';
+ReadOnlyGridItem.displayName = 'ReadOnlyGridItem';
 
-// ---------------- Sortable List Item (Memoized) ----------------
-const SortableListItem = memo(({
-  item,
-  onDelete,
-  readOnly = false,
-}: {
-  item: CollectionItem;
-  onDelete: (item: CollectionItem) => void;
-  readOnly?: boolean;
-}) => {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: item.id,
-    disabled: readOnly,
-  });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-    zIndex: isDragging ? 10 : 'auto' as const,
-  };
-
+// ---------------- Read-Only List Item (Memoized) ----------------
+const ReadOnlyListItem = memo(({ item }: { item: CollectionItem }) => {
   const title = item.title || item.name || 'Untitled';
   const date = item.release_date || item.first_air_date || '';
   const year = date ? new Date(date).getFullYear() : '';
   const detailPath = `/${item.media_type === 'tv' ? 'tv' : 'movie'}/${item.media_id}`;
 
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card hover:bg-accent/40 transition-colors"
-    >
-      {!readOnly && (
-        <button
-          {...attributes}
-          {...listeners}
-          className="p-2 rounded-md hover:bg-accent cursor-grab active:cursor-grabbing flex-shrink-0"
-          aria-label="Drag to reorder"
-        >
-          <GripVertical className="h-5 w-5 text-muted-foreground" />
-        </button>
-      )}
-
+    <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card hover:bg-accent/40 transition-colors [content-visibility:auto] [contain-intrinsic-size:108px]">
       <Link to={detailPath} className="flex items-center gap-4 flex-1 min-w-0">
         <div className="w-14 h-20 sm:w-16 sm:h-24 rounded-md overflow-hidden bg-muted flex-shrink-0">
           {item.poster_path ? (
             <img
-              src={getImageUrl(item.poster_path, 'w300')}
+              src={getImageUrl(item.poster_path, 'w185')}
               alt={title}
+              width={64}
+              height={96}
               className="w-full h-full object-cover"
               loading="lazy"
               decoding="async"
@@ -212,22 +102,10 @@ const SortableListItem = memo(({
           )}
         </div>
       </Link>
-
-      {!readOnly && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-destructive hover:text-destructive hover:bg-destructive/10 flex-shrink-0"
-          onClick={() => onDelete(item)}
-          aria-label="Remove from collection"
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
-      )}
     </div>
   );
 });
-SortableListItem.displayName = 'SortableListItem';
+ReadOnlyListItem.displayName = 'ReadOnlyListItem';
 
 // ---------------- Main Component ----------------
 export const CollectionDetails = ({
@@ -238,34 +116,16 @@ export const CollectionDetails = ({
   description,
   ownerName,
   ownerAvatarUrl,
+  headerActions,
 }: CollectionDetailsProps) => {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [localItems, setLocalItems] = useState<CollectionItem[]>([]);
-  const [itemToDelete, setItemToDelete] = useState<CollectionItem | null>(null);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
 
   const { data: items, isLoading } = useQuery({
-    queryKey: ['collection-items', collectionId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('collection_items')
-        .select('*')
-        .eq('collection_id', collectionId)
-        .order('sort_order', { ascending: true })
-        .order('added_at', { ascending: true });
-
-      if (error) throw error;
-      return (data || []) as CollectionItem[];
-    },
+    queryKey: collectionItemsQueryKey(collectionId, 'full'),
+    queryFn: () => fetchCollectionItems(collectionId, 'full'),
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
@@ -285,54 +145,19 @@ export const CollectionDetails = ({
 
   const isSearching = searchQuery.trim().length > 0;
 
-  const deleteMutation = useMutation({
-    mutationFn: async (itemId: string) => {
-      const { error } = await supabase.from('collection_items').delete().eq('id', itemId);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['collection-items', collectionId] });
-      queryClient.invalidateQueries({ queryKey: ['collections'] });
-      toast({ title: 'Removed from collection' });
-    },
-  });
-
-  const reorderMutation = useMutation({
-    mutationFn: async (orderedIds: string[]) => {
-      // Update each item's sort_order
-      const updates = orderedIds.map((id, index) =>
-        supabase.from('collection_items').update({ sort_order: index }).eq('id', id)
-      );
-      const results = await Promise.all(updates);
-      const firstError = results.find((r) => r.error);
-      if (firstError?.error) throw firstError.error;
-    },
-    onError: (error: Error) => {
-      toast({
-        title: 'Failed to save order',
-        description: error.message,
-        variant: 'destructive',
-      });
-      // Revert on error
-      if (items) setLocalItems(items);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['collection-items', collectionId] });
-    },
-  });
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-
-    const oldIndex = localItems.findIndex((i) => i.id === active.id);
-    const newIndex = localItems.findIndex((i) => i.id === over.id);
-    if (oldIndex === -1 || newIndex === -1) return;
-
-    const newOrder = arrayMove(localItems, oldIndex, newIndex);
-    setLocalItems(newOrder); // optimistic
-    reorderMutation.mutate(newOrder.map((i) => i.id));
-  };
+  const readOnlyContent = viewMode === 'grid' ? (
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+      {filteredItems.map((item, idx) => (
+        <ReadOnlyGridItem key={item.id} item={item} priority={idx < 5} />
+      ))}
+    </div>
+  ) : (
+    <div className="flex flex-col gap-3">
+      {filteredItems.map((item) => (
+        <ReadOnlyListItem key={item.id} item={item} />
+      ))}
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -367,8 +192,10 @@ export const CollectionDetails = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-4 flex-1 md:flex-initial">
-          <div className="relative flex-1 md:w-64">
+        <div className="flex items-center gap-3 flex-wrap flex-1 md:flex-initial md:justify-end">
+          {headerActions && <div className="flex items-center gap-2 shrink-0">{headerActions}</div>}
+
+          <div className="relative flex-1 min-w-[200px] md:flex-initial md:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search in collection..."
@@ -444,75 +271,21 @@ export const CollectionDetails = ({
             </Button>
           )}
         </div>
+      ) : readOnly ? (
+        readOnlyContent
       ) : (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
-          <SortableContext
-            items={filteredItems.map((i) => i.id)}
-            strategy={viewMode === 'grid' ? rectSortingStrategy : verticalListSortingStrategy}
-            disabled={isSearching || readOnly}
-          >
-            {viewMode === 'grid' ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                {filteredItems.map((item) => (
-                  <SortableGridItem
-                    key={item.id}
-                    item={item}
-                    onDelete={(targetItem) => {
-                      setItemToDelete(targetItem);
-                      setIsDeleteDialogOpen(true);
-                    }}
-                    readOnly={readOnly}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {filteredItems.map((item) => (
-                  <SortableListItem
-                    key={item.id}
-                    item={item}
-                    onDelete={(targetItem) => {
-                      setItemToDelete(targetItem);
-                      setIsDeleteDialogOpen(true);
-                    }}
-                    readOnly={readOnly}
-                  />
-                ))}
-              </div>
-            )}
-          </SortableContext>
-        </DndContext>
+        <Suspense fallback={readOnlyContent}>
+          <SortableCollectionView
+            collectionId={collectionId}
+            viewMode={viewMode}
+            isSearching={isSearching}
+            items={items}
+            localItems={localItems}
+            filteredItems={filteredItems}
+            setLocalItems={setLocalItems}
+          />
+        </Suspense>
       )}
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="border-border bg-card text-card-foreground">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove from collection?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to remove <span className="text-foreground font-bold">"{itemToDelete?.title || itemToDelete?.name}"</span> from this collection?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="border-border hover:bg-accent text-foreground">Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (itemToDelete) {
-                  deleteMutation.mutate(itemToDelete.id);
-                  setItemToDelete(null);
-                }
-              }}
-            >
-              Remove
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 };

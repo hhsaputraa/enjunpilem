@@ -6,7 +6,9 @@ import { Button } from "./ui/button"
 import { useNavigate } from "react-router-dom"
 import { supabase } from "@/integrations/supabase/client"
 import { useEffect, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { useToast } from "@/hooks/use-toast"
+import { prefetchSharedFilmsRoute } from "@/utils/prefetchSharedFilms"
 import { SearchBar } from "@/components/SearchBar"
 import {
   DropdownMenu,
@@ -24,9 +26,18 @@ import { useIsAdmin } from "@/hooks/useIsAdmin"
 import { LogoImage } from "@/components/LogoImage"
 import { ThemeToggle } from "@/components/ThemeToggle"
 
+const NAV_LINKS = [
+  { name: "Home", path: "/", icon: Home },
+  { name: "Movies", path: "/navmovies", icon: Film },
+  { name: "TV Shows", path: "/navtvshows", icon: Tv },
+  { name: "Collections", path: "/collections", icon: SquareLibrary },
+  { name: "Shared Films", path: "/shared-films", icon: Compass },
+] as const
+
 const Navbar = () => {
   const { user } = useAuth()
   const { isAdmin } = useIsAdmin()
+  const queryClient = useQueryClient()
   const [scrolled, setScrolled] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
@@ -77,14 +88,6 @@ const Navbar = () => {
     return user.email.charAt(0).toUpperCase()
   }
 
-  const navLinks = [
-    { name: "Home", path: "/", icon: Home },
-    { name: "Movies", path: "/navmovies", icon: Film },
-    { name: "TV Shows", path: "/navtvshows", icon: Tv },
-    { name: "Collections", path: "/collections", icon: SquareLibrary },
-    { name: "Shared Films", path: "/shared-films", icon: Compass },
-  ]
-
   const isActive = (path: string) => {
     if (path === "/" && location.pathname !== "/") return false
     return location.pathname.startsWith(path)
@@ -114,10 +117,20 @@ const Navbar = () => {
 
         {/* Desktop Navigation */}
         <nav className="hidden min-w-0 flex-1 lg:flex items-center gap-0 rounded-full border border-border/60 bg-muted/80 p-1 shadow-sm backdrop-blur-sm lg:mx-3">
-          {navLinks.map((link) => (
+          {NAV_LINKS.map((link) => (
             <Link
               key={link.path}
               to={link.path}
+              onMouseEnter={
+                link.path === "/shared-films"
+                  ? () => prefetchSharedFilmsRoute(queryClient, "desktop")
+                  : undefined
+              }
+              onFocus={
+                link.path === "/shared-films"
+                  ? () => prefetchSharedFilmsRoute(queryClient, "desktop")
+                  : undefined
+              }
               className={cn(
                 "flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1.5 py-2 text-[13px] font-medium leading-none transition-colors duration-200 xl:px-2",
                 isActive(link.path)

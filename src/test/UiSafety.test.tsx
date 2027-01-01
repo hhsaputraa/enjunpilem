@@ -22,6 +22,10 @@ import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { DEFAULT_PAGE_SECTIONS } from '@/config/defaultPageSections';
 import DetailListCollection from '@/pages/DetailListCollection';
 import { ResolvedMediaItem } from '@/services/sectionResolver';
+import { SharedCollectionCard } from '@/components/shared/SharedCollectionCard';
+import { SharedCollectionActions } from '@/components/shared/SharedCollectionActions';
+import { SharedPosterMosaic } from '@/components/shared/SharedPosterMosaic';
+import { enrichSharedCollection } from '@/services/sharedCollections';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -260,5 +264,278 @@ describe('🛡️ UI Safety & Anti-Crash Smoke Tests', () => {
     console.error = originalError;
 
     expect(screen.getByText(/Oops, Terjadi Kesalahan!/i)).toBeInTheDocument();
+  });
+
+  test('SharedCollectionCard renders safely across grid, list, and mobile variants with null fields', () => {
+    const selected: string[] = [];
+    const curators: string[] = [];
+    const copied: string[] = [];
+
+    const edgeCollection = enrichSharedCollection({
+      id: 'shared-edge-1',
+      name: 'Koleksi Sci-Fi Pilihan',
+      description: null,
+      user_id: null,
+      created_at: '2026-12-28T10:00:00.000Z',
+      profiles: null,
+      collection_items: [
+        {
+          id: 'item-1',
+          media_id: 157336,
+          media_type: 'movie',
+          title: 'Interstellar',
+          name: null,
+          poster_path: null,
+          vote_average: 8.6,
+          release_date: '2014-11-05',
+          first_air_date: null,
+          sort_order: 0,
+        },
+      ],
+    });
+
+    render(
+      <TestWrapper>
+        <div>
+          <SharedCollectionCard
+            collection={edgeCollection}
+            matchedItemTitle="Interstellar"
+            variant="grid"
+            onSelect={(c) => selected.push(c.id)}
+            onCuratorClick={(name) => curators.push(name)}
+            onCopyLink={(c) => copied.push(c.id)}
+          />
+          <SharedCollectionCard
+            collection={edgeCollection}
+            variant="list"
+            onSelect={(c) => selected.push(c.id)}
+            onCuratorClick={(name) => curators.push(name)}
+            onCopyLink={(c) => copied.push(c.id)}
+          />
+          <SharedCollectionCard
+            collection={edgeCollection}
+            variant="mobile"
+            onSelect={(c) => selected.push(c.id)}
+            onCuratorClick={(name) => curators.push(name)}
+            onCopyLink={(c) => copied.push(c.id)}
+          />
+        </div>
+      </TestWrapper>
+    );
+
+    expect(screen.getAllByText('Koleksi Sci-Fi Pilihan')).toHaveLength(3);
+    expect(screen.getAllByText('@Pengguna')).toHaveLength(3);
+    expect(screen.getByText('Berisi: Interstellar')).toBeInTheDocument();
+
+    // Clicking curator button filters curator without opening collection
+    fireEvent.click(screen.getAllByText('@Pengguna')[0]);
+    expect(curators).toEqual(['Pengguna']);
+    expect(selected).toEqual([]);
+
+    // Clicking copy-link button invokes onCopyLink without opening collection
+    fireEvent.click(screen.getAllByLabelText('Salin link Koleksi Sci-Fi Pilihan')[0]);
+    expect(copied).toEqual(['shared-edge-1']);
+    expect(selected).toEqual([]);
+  });
+
+  test('SharedCollectionActions renders share & duplicate controls and hides duplicate for owners', () => {
+    let copyCount = 0;
+    let duplicateCount = 0;
+
+    const { rerender } = render(
+      <TestWrapper>
+        <SharedCollectionActions
+          collectionName="Koleksi Uji"
+          isOwner={false}
+          onCopyLink={() => {
+            copyCount += 1;
+          }}
+          onDuplicate={() => {
+            duplicateCount += 1;
+          }}
+        />
+      </TestWrapper>
+    );
+
+    fireEvent.click(screen.getByText('Bagikan Link'));
+    fireEvent.click(screen.getByText('Salin ke Koleksiku'));
+    expect(copyCount).toBe(1);
+    expect(duplicateCount).toBe(1);
+
+    rerender(
+      <TestWrapper>
+        <SharedCollectionActions
+          collectionName="Koleksi Uji"
+          isOwner={true}
+          onCopyLink={() => {}}
+          onDuplicate={() => {}}
+        />
+      </TestWrapper>
+    );
+
+    expect(screen.getByText('Bagikan Link')).toBeInTheDocument();
+    expect(screen.queryByText('Salin ke Koleksiku')).not.toBeInTheDocument();
+  });
+
+  test('SharedPosterMosaic selects adaptive TMDB image sizes and eager priority loading', () => {
+    const { container, rerender } = render(
+      <TestWrapper>
+        <SharedPosterMosaic
+          posters={['/p1.jpg', '/p2.jpg', '/p3.jpg', '/p4.jpg']}
+          totalCount={6}
+          title="Empat Poster"
+          priority
+        />
+      </TestWrapper>
+    );
+
+    const gridImgs = Array.from(container.querySelectorAll('img'));
+    expect(gridImgs).toHaveLength(4);
+    expect(gridImgs[0].getAttribute('src')).toContain('/w185/p1.jpg');
+    expect(gridImgs[0].getAttribute('loading')).toBe('eager');
+
+    rerender(
+      <TestWrapper>
+        <SharedPosterMosaic
+          posters={['/p1.jpg', '/p2.jpg']}
+          totalCount={2}
+          title="Compact List"
+          compact
+        />
+      </TestWrapper>
+    );
+
+    const compactImgs = Array.from(container.querySelectorAll('img'));
+    expect(compactImgs[0].getAttribute('src')).toContain('/w92/p1.jpg');
+    expect(compactImgs[0].getAttribute('loading')).toBe('lazy');
+
+    rerender(
+      <TestWrapper>
+        <SharedPosterMosaic posters={['/only.jpg']} totalCount={1} title="Satu Poster" />
+      </TestWrapper>
+    );
+
+    const singleImgs = Array.from(container.querySelectorAll('img'));
+    expect(singleImgs[0].getAttribute('src')).toContain('/w300/only.jpg');
+  });
+
+  test('SharedCollectionCard CuratorAvatar falls back to initial on image error', () => {
+    const withAvatar = enrichSharedCollection({
+      id: 'avatar-fallback-1',
+      name: 'Koleksi Avatar Test',
+      description: null,
+      user_id: 'user-99',
+      created_at: '2026-12-28T10:00:00.000Z',
+      profiles: { username: 'budi', avatar_url: '/broken-avatar.png' },
+      collection_items: [
+        {
+          media_type: 'movie',
+          title: 'Dune',
+          name: null,
+          poster_path: '/dune.jpg',
+          vote_average: 8.2,
+          sort_order: 0,
+        },
+      ],
+    });
+
+    render(
+      <TestWrapper>
+        <SharedCollectionCard
+          collection={withAvatar}
+          variant="grid"
+          onSelect={() => {}}
+          onCopyLink={() => {}}
+        />
+      </TestWrapper>
+    );
+
+    const avatarImg = screen.getByAltText('budi');
+    fireEvent.error(avatarImg);
+    expect(screen.queryByAltText('budi')).not.toBeInTheDocument();
+    expect(screen.getByText('B')).toBeInTheDocument();
+  });
+
+  test('RankedTop10Row and MobileRankedTop10Row lock poster width so rank #10 stays uniform', () => {
+    const tenItems: ResolvedMediaItem[] = Array.from({ length: 10 }, (_, idx) => ({
+      id: 1000 + idx,
+      title: `Top Item ${idx + 1}`,
+      poster_path: `/poster-${idx + 1}.jpg`,
+      backdrop_path: null,
+      overview: 'Overview',
+      vote_average: 8.0,
+      release_date: '2025-01-01',
+      media_type: 'movie',
+    }));
+
+    const { container } = render(
+      <TestWrapper>
+        <div>
+          <RankedTop10Row title="Desktop Top 10" items={tenItems} isLoading={false} />
+          <MobileRankedTop10Row
+            title="Mobile Top 10"
+            items={tenItems}
+            isLoading={false}
+            onItemClick={() => {}}
+          />
+        </div>
+      </TestWrapper>
+    );
+
+    const desktopPosters = container.querySelectorAll('a .aspect-\\[2\\/3\\]');
+    expect(desktopPosters).toHaveLength(10);
+    desktopPosters.forEach((poster) => {
+      expect(poster.className).toContain('w-[160px]');
+      expect(poster.className).toContain('shrink-0');
+    });
+
+    const mobilePosters = container.querySelectorAll('button .aspect-\\[2\\/3\\]');
+    expect(mobilePosters).toHaveLength(10);
+    mobilePosters.forEach((poster) => {
+      expect(poster.className).toContain('w-[114px]');
+      expect(poster.className).toContain('shrink-0');
+    });
+
+    const rank10Spans = Array.from(container.querySelectorAll('span')).filter(
+      (el) => el.textContent === '10'
+    );
+    expect(rank10Spans).toHaveLength(2);
+    rank10Spans.forEach((el) => {
+      expect(el.className).toContain('tracking-[-0.11em]');
+      expect(el.className).not.toContain('tabular-nums');
+    });
+  });
+
+  test('HeroSection frames backdrop faces, avoids descender clipping, and clears nav arrows', () => {
+    const heroItem: ResolvedMediaItem[] = [
+      {
+        id: 2026,
+        title: 'Digger',
+        poster_path: '/digger-poster.jpg',
+        backdrop_path: '/digger-backdrop.jpg',
+        overview: 'Hero overview test',
+        vote_average: 7.4,
+        release_date: '2026-01-01',
+        media_type: 'movie',
+      },
+    ];
+
+    const { container } = render(
+      <TestWrapper>
+        <HeroSection trending={heroItem} />
+      </TestWrapper>
+    );
+
+    const backdropImg = container.querySelector('img[src*="digger-backdrop.jpg"]');
+    expect(backdropImg?.className).toContain('object-[50%_20%]');
+
+    const heading = screen.getByRole('heading', { name: 'Digger' });
+    expect(heading.className).toContain('sm:text-5xl/[1.2]');
+    expect(heading.className).toContain('lg:text-[56px]/[1.2]');
+    expect(heading.className).toContain('pb-1.5');
+    expect(heading.className).not.toContain('sm:text-5xl ');
+
+    const contentWrapper = heading.closest('div.relative.h-full');
+    expect(contentWrapper?.className).toContain('lg:px-20');
   });
 });

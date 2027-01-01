@@ -72,14 +72,14 @@ export const HeroSection = ({ trending }: HeroSectionProps) => {
                 src={backdropUrl}
                 alt=""
                 aria-hidden="true"
-                className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-[1.03]"
+                className="w-full h-full object-cover object-[50%_20%] transition-transform duration-1000 group-hover:scale-[1.03]"
                 loading="eager"
                 fetchPriority="high"
                 decoding="async"
                 width="1280"
                 height="720"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/40 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/35 to-transparent" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
             </>
           ) : (
@@ -88,7 +88,7 @@ export const HeroSection = ({ trending }: HeroSectionProps) => {
         </div>
 
         {/* Content */}
-        <div className="relative h-full flex flex-col justify-end p-7 sm:p-10 lg:p-14 text-white z-10">
+        <div className="relative h-full flex flex-col justify-end px-7 py-7 sm:px-16 sm:py-10 lg:px-20 lg:py-14 text-white z-10">
           <div className="max-w-2xl space-y-4">
             {/* Clean Inline Metadata — no pill clutter */}
             <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-white/80 tracking-wide">
@@ -113,7 +113,7 @@ export const HeroSection = ({ trending }: HeroSectionProps) => {
             </div>
 
             {/* Display Title */}
-            <h1 className="text-3xl sm:text-5xl lg:text-[56px] font-bold leading-[1.06] tracking-tight text-white line-clamp-2">
+            <h1 className="text-3xl/[1.2] sm:text-5xl/[1.2] lg:text-[56px]/[1.2] font-bold pb-1.5 tracking-tight text-white line-clamp-2">
               {title}
             </h1>
 
@@ -192,7 +192,7 @@ export const HeroSection = ({ trending }: HeroSectionProps) => {
         <DialogContent className="max-w-2xl overflow-hidden p-0 border-border/60">
           {backdropUrl && (
             <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
-              <img src={backdropUrl} alt={title} className="w-full h-full object-cover" />
+              <img src={backdropUrl} alt={title} className="w-full h-full object-cover object-[50%_20%]" />
               <div className="absolute inset-0 bg-gradient-to-t from-background via-background/25 to-transparent" />
             </div>
           )}

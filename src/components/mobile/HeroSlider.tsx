@@ -195,7 +195,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
             alt=""
             width={1280}
             height={720}
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover object-[50%_20%]"
             style={{
               transform: `translateX(${-100 + dragPct / 3}%)`,
               opacity: dragPct <= 0 ? 0 : Math.max(0.3, Math.min(1, dragPct / 100)),
@@ -214,7 +214,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
           alt={currentItem.title}
           width={1280}
           height={720}
-          className="absolute inset-0 w-full h-full object-cover"
+          className="absolute inset-0 w-full h-full object-cover object-[50%_20%]"
           style={{
             transform: `translateX(${dragPct}%)`,
             transition: isDragging.current ? 'none' : 'transform 600ms cubic-bezier(0.22,1,0.36,1)',
@@ -237,7 +237,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
             alt=""
             width={1280}
             height={720}
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover object-[50%_20%]"
             style={{
               transform: `translateX(${100 + dragPct / 3}%)`,
               opacity: dragPct >= 0 ? 0 : Math.max(0.3, Math.min(1, -dragPct / 100)),
@@ -280,7 +280,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
             )}
           </div>
 
-          <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight line-clamp-2">
+          <h1 className="text-2xl/[1.25] md:text-3xl/[1.25] font-bold text-white pb-1 line-clamp-2">
             {currentItem.title}
           </h1>
 

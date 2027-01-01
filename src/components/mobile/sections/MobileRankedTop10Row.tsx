@@ -3,6 +3,7 @@ import { Film } from 'lucide-react';
 import { ResolvedMediaItem } from '@/services/sectionResolver';
 import { getResponsiveImageUrl } from '@/services/tmdb';
 import { getSafeMediaType, getSafeTitle } from '@/lib/cmsIcons';
+import { cn } from '@/lib/utils';
 import { MobileSectionHeader } from './MobileSectionHeader';
 
 interface MobileRankedTop10RowProps {
@@ -38,9 +39,9 @@ export const MobileRankedTop10Row: React.FC<MobileRankedTop10RowProps> = ({
       >
         {isLoading
           ? Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="w-[152px] flex-shrink-0 snap-start flex items-end">
+              <div key={i} className="flex-shrink-0 snap-start flex items-end">
                 <div className="w-8 h-16 rounded bg-muted/40 animate-pulse mr-1" />
-                <div className="flex-1 aspect-[2/3] rounded-xl bg-muted/60 animate-pulse" />
+                <div className="shrink-0 w-[114px] aspect-[2/3] rounded-xl bg-muted/60 animate-pulse" />
               </div>
             ))
           : items.slice(0, 10).map((item, idx) => {
@@ -53,17 +54,22 @@ export const MobileRankedTop10Row: React.FC<MobileRankedTop10RowProps> = ({
                   key={`${item.id}-${rank}`}
                   type="button"
                   onClick={() => onItemClick({ ...item, media_type: mediaType })}
-                  className="flex items-end flex-shrink-0 snap-start w-[152px] text-left active:scale-95 transition-transform"
+                  className="flex items-end flex-shrink-0 snap-start text-left active:scale-95 transition-transform"
                 >
                   <span
                     aria-hidden="true"
-                    className="select-none font-black tabular-nums leading-[0.78] tracking-tighter text-[76px] -mr-3 z-0 text-foreground/[0.08]"
+                    className={cn(
+                      'select-none shrink-0 font-black leading-[0.78] z-0 text-foreground/[0.08]',
+                      rank >= 10
+                        ? 'text-[68px] tracking-[-0.11em] -mr-3.5'
+                        : 'text-[76px] tracking-tighter -mr-3'
+                    )}
                     style={{ WebkitTextStroke: '1.25px hsl(var(--foreground) / 0.28)' }}
                   >
                     {rank}
                   </span>
 
-                  <div className="relative z-10 flex-1 aspect-[2/3] rounded-xl overflow-hidden bg-muted ring-1 ring-border/40">
+                  <div className="relative z-10 shrink-0 w-[114px] aspect-[2/3] rounded-xl overflow-hidden bg-muted ring-1 ring-border/40">
                     {item.poster_path ? (
                       <img
                         src={getResponsiveImageUrl(item.poster_path)}
