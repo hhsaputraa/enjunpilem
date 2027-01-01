@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { getImageUrl } from '@/utils/tmdbImage';
+import { parseCollectionDescription, safeExtractYear } from '@/services/collectionUtils';
 import { Link } from 'react-router-dom';
 
 const MobileDeleteCollectionItemDialog = React.lazy(() =>
@@ -250,13 +251,17 @@ export const MobileCollectionDetails: React.FC<MobileCollectionDetailsProps> = (
         </div>
       </div>
 
-      {description && (
-        <div className="p-3.5 rounded-2xl bg-card/30 border border-border/30 backdrop-blur-md">
-          <p className="text-xs text-muted-foreground italic leading-relaxed whitespace-pre-wrap">
-            {description}
-          </p>
-        </div>
-      )}
+      {(() => {
+        const cleanDesc = parseCollectionDescription(description).description;
+        if (!cleanDesc) return null;
+        return (
+          <div className="p-3.5 rounded-2xl bg-card/30 border border-border/30 backdrop-blur-md">
+            <p className="text-xs text-muted-foreground italic leading-relaxed whitespace-pre-wrap">
+              {cleanDesc}
+            </p>
+          </div>
+        );
+      })()}
 
       {!readOnly && localItems.length > 0 && !isSearching && (
         <p className="text-[10px] text-muted-foreground flex items-center gap-1.5 font-bold">
@@ -294,9 +299,7 @@ export const MobileCollectionDetails: React.FC<MobileCollectionDetailsProps> = (
               {paginatedItems.map((item, idx) => {
                 const title = item.title || item.name || 'Unknown';
                 const rating = item.vote_average || 0;
-                const year = item.release_date || item.first_air_date
-                  ? new Date(item.release_date || item.first_air_date!).getFullYear().toString()
-                  : '';
+                const year = safeExtractYear(item.release_date || item.first_air_date);
                 
                 return (
                   <div key={item.id} className="relative group rounded-2xl overflow-hidden bg-card/45 border border-border/40 shadow-sm flex flex-col [content-visibility:auto] [contain-intrinsic-size:290px]">
@@ -368,8 +371,7 @@ export const MobileCollectionDetails: React.FC<MobileCollectionDetailsProps> = (
               {paginatedItems.map((item, idx) => {
                 const globalIdx = (activePage - 1) * ITEMS_PER_PAGE + idx;
                 const title = item.title || item.name || 'Untitled';
-                const date = item.release_date || item.first_air_date || '';
-                const year = date ? new Date(date).getFullYear() : '';
+                const year = safeExtractYear(item.release_date || item.first_air_date);
                 const detailPath = `/${item.media_type === 'tv' ? 'tv' : 'movie'}/${item.media_id}`;
 
                 return (

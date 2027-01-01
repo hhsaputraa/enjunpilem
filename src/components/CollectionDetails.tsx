@@ -11,6 +11,7 @@ import { ChevronLeft, Grid, List, GripVertical, Star, Search } from 'lucide-reac
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { getImageUrl } from '@/utils/tmdbImage';
+import { parseCollectionDescription, safeExtractYear } from '@/services/collectionUtils';
 import { Link } from 'react-router-dom';
 
 const SortableCollectionView = lazy(() =>
@@ -56,8 +57,7 @@ ReadOnlyGridItem.displayName = 'ReadOnlyGridItem';
 // ---------------- Read-Only List Item (Memoized) ----------------
 const ReadOnlyListItem = memo(({ item }: { item: CollectionItem }) => {
   const title = item.title || item.name || 'Untitled';
-  const date = item.release_date || item.first_air_date || '';
-  const year = date ? new Date(date).getFullYear() : '';
+  const year = safeExtractYear(item.release_date || item.first_air_date);
   const detailPath = `/${item.media_type === 'tv' ? 'tv' : 'movie'}/${item.media_id}`;
 
   return (
@@ -228,13 +228,17 @@ export const CollectionDetails = ({
         </div>
       </div>
 
-      {description && (
-        <div className="p-4 rounded-xl bg-card/60 border border-border">
-          <p className="text-sm text-muted-foreground italic leading-relaxed whitespace-pre-wrap">
-            {description}
-          </p>
-        </div>
-      )}
+      {(() => {
+        const cleanDesc = parseCollectionDescription(description).description;
+        if (!cleanDesc) return null;
+        return (
+          <div className="p-4 rounded-xl bg-card/60 border border-border">
+            <p className="text-sm text-muted-foreground italic leading-relaxed whitespace-pre-wrap">
+              {cleanDesc}
+            </p>
+          </div>
+        );
+      })()}
 
       {!readOnly && localItems.length > 0 && !isSearching && (
         <p className="text-xs text-muted-foreground flex items-center gap-2">

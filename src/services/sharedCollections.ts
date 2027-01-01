@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { parseCollectionDescription } from '@/services/collectionUtils';
 
 export interface SharedCollectionItem {
   id?: string;
@@ -138,7 +139,11 @@ export const enrichSharedCollection = (raw: SharedCollectionRaw): EnrichedShared
 
   const avgRating = ratingCount > 0 ? Math.round((ratingSum / ratingCount) * 10) / 10 : null;
   const name = raw.name?.trim() || 'Koleksi Tanpa Nama';
-  const description = raw.description?.trim() || null;
+  const { description: cleanDescription, customCoverPath } = parseCollectionDescription(raw.description);
+  const description = cleanDescription || null;
+  const orderedPreviewPosters = customCoverPath
+    ? [customCoverPath, ...previewPosters.filter((p) => p !== customCoverPath)].slice(0, 4)
+    : previewPosters;
   const created_at = raw.created_at || '';
   const createdAtMs = safeTimestamp(created_at);
   const ownerName = profile?.username?.trim() || 'Pengguna';
@@ -157,7 +162,7 @@ export const enrichSharedCollection = (raw: SharedCollectionRaw): EnrichedShared
     movieCount,
     tvCount,
     avgRating,
-    previewPosters,
+    previewPosters: orderedPreviewPosters,
     previewTitles: allTitles.slice(0, 4),
     allTitles,
     searchIndex: {
