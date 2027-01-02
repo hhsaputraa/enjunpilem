@@ -329,7 +329,7 @@ Nodes (3): AuthGuard(), ProfileRow, PUBLIC_PATHS
 ## Knowledge Gaps
 - **442 isolated node(s):** `$schema`, `style`, `rsc`, `tsx`, `config` (+437 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **66 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **66 thin communities (<3 nodes) omitted from report**  run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_

@@ -330,7 +330,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
               aria-label={`Go to slide ${index + 1}: ${item.title}`}
               aria-selected={index === currentIndex}
             >
-              {/* Visual dot — gunakan transform:scaleX bukan width agar GPU-composited
+              {/* Visual dot  gunakan transform:scaleX bukan width agar GPU-composited
                   (width transition tidak bisa di-composite, menyebabkan layout thrashing) */}
               <span
                 className={cn(

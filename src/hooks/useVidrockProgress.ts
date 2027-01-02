@@ -62,10 +62,67 @@ export const useVidrockProgress = ({
 }: UseVidrockProgressOptions) => {
   const queryClient = useQueryClient();
   const lastSavedTimeRef = useRef<number>(0);
-  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const lastLocalSaveRef = useRef<number>(0);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const metaRef = useRef({
+    title,
+    posterPath,
+    backdropPath,
+    season,
+    episode,
+    episodeName,
+  });
+
+  metaRef.current = {
+    title,
+    posterPath,
+    backdropPath,
+    season,
+    episode,
+    episodeName,
+  };
 
   useEffect(() => {
     if (!enabled || !mediaId) return;
+
+    const saveProgressToSupabase = (
+      progressPercent: number,
+      seasonNum?: string | number,
+      episodeNum?: string | number
+    ) => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+
+      debounceTimerRef.current = setTimeout(() => {
+        const meta = metaRef.current;
+        updateWatchProgress({
+          media_id: mediaId,
+          media_type: mediaType,
+          title: meta.title,
+          poster_path: meta.posterPath,
+          backdrop_path: meta.backdropPath,
+          progress_percent: progressPercent,
+          season_number: seasonNum ? Number(seasonNum) : meta.season,
+          episode_number: episodeNum ? Number(episodeNum) : meta.episode,
+          episode_name: meta.episodeName,
+        }).then((result) => {
+          if (result) {
+            // Update in-memory query cache directly without triggering background network refetch
+            queryClient.setQueryData(['continueWatching', result.user_id], (old: unknown) => {
+              if (!old || !Array.isArray(old)) return [result];
+              const index = old.findIndex((x: { id?: string }) => x.id === result.id);
+              if (index >= 0) {
+                const updated = [...old];
+                updated[index] = result;
+                return updated;
+              }
+              return [result, ...old].slice(0, 10);
+            });
+          }
+        });
+      }, 1000);
+    };
 
     const handleMessage = (event: MessageEvent) => {
       // Security check: Only process messages from Vidrock player
@@ -78,21 +135,25 @@ export const useVidrockProgress = ({
       if (data.type === 'MEDIA_DATA' && data.data) {
         const mediaData: VidrockMediaData = data.data;
 
-        // Backup to LocalStorage as requested by VidRock API spec
-        try {
-          const existingRaw = localStorage.getItem('vidRockProgress');
-          let existingList: VidrockMediaData[] = existingRaw ? JSON.parse(existingRaw) : [];
-          if (!Array.isArray(existingList)) existingList = [];
-          
-          const index = existingList.findIndex((item) => String(item.id) === String(mediaId));
-          if (index >= 0) {
-            existingList[index] = { ...existingList[index], ...mediaData };
-          } else {
-            existingList.push(mediaData);
+        // Throttle synchronous localStorage JSON serialization to max once per 10 seconds
+        const now = Date.now();
+        if (now - lastLocalSaveRef.current >= 10000) {
+          lastLocalSaveRef.current = now;
+          try {
+            const existingRaw = localStorage.getItem('vidRockProgress');
+            let existingList: VidrockMediaData[] = existingRaw ? JSON.parse(existingRaw) : [];
+            if (!Array.isArray(existingList)) existingList = [];
+
+            const index = existingList.findIndex((item) => String(item.id) === String(mediaId));
+            if (index >= 0) {
+              existingList[index] = { ...existingList[index], ...mediaData };
+            } else {
+              existingList.push(mediaData);
+            }
+            localStorage.setItem('vidRockProgress', JSON.stringify(existingList));
+          } catch (e) {
+            console.warn('Failed to update vidRockProgress in localStorage:', e);
           }
-          localStorage.setItem('vidRockProgress', JSON.stringify(existingList));
-        } catch (e) {
-          console.warn('Failed to update vidRockProgress in localStorage:', e);
         }
 
         // Calculate progress percentage if watched & duration exist
@@ -109,8 +170,9 @@ export const useVidrockProgress = ({
 
         if (duration > 0) {
           const percent = Math.round((currentTime / duration) * 100);
-          const currentSeason = eventSeason || season;
-          const currentEpisode = eventEpisode || episode;
+          const meta = metaRef.current;
+          const currentSeason = eventSeason || meta.season;
+          const currentEpisode = eventEpisode || meta.episode;
 
           // Save immediately on pause, ended, or seeked
           if (eventType === 'pause' || eventType === 'ended' || eventType === 'seeked') {
@@ -127,44 +189,6 @@ export const useVidrockProgress = ({
       }
     };
 
-    const saveProgressToSupabase = (
-      progressPercent: number,
-      seasonNum?: string | number,
-      episodeNum?: string | number
-    ) => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-
-      debounceTimerRef.current = setTimeout(() => {
-        updateWatchProgress({
-          media_id: mediaId,
-          media_type: mediaType,
-          title,
-          poster_path: posterPath,
-          backdrop_path: backdropPath,
-          progress_percent: progressPercent,
-          season_number: seasonNum ? Number(seasonNum) : season,
-          episode_number: episodeNum ? Number(episodeNum) : episode,
-          episode_name: episodeName,
-        }).then((result) => {
-          if (result) {
-            // Update in-memory query cache directly without triggering background network refetch
-            queryClient.setQueryData(['continueWatching', result.user_id], (old: any) => {
-              if (!old || !Array.isArray(old)) return [result];
-              const index = old.findIndex((x: any) => x.id === result.id);
-              if (index >= 0) {
-                const updated = [...old];
-                updated[index] = result;
-                return updated;
-              }
-              return [result, ...old].slice(0, 10);
-            });
-          }
-        });
-      }, 1000);
-    };
-
     window.addEventListener('message', handleMessage);
 
     return () => {
@@ -173,5 +197,5 @@ export const useVidrockProgress = ({
         clearTimeout(debounceTimerRef.current);
       }
     };
-  }, [mediaId, mediaType, title, posterPath, backdropPath, season, episode, episodeName, enabled, queryClient]);
+  }, [mediaId, mediaType, enabled, queryClient]);
 };

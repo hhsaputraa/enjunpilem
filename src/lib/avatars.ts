@@ -29,7 +29,7 @@ export const getAvatarUrl = (fileName: string): string => {
   return data.publicUrl;
 };
 
-/** List lengkap dengan URL — siap di-render di picker. */
+/** List lengkap dengan URL  siap di-render di picker. */
 export const AVATAR_OPTIONS = AVATAR_FILES.map((file) => ({
   file,
   url: getAvatarUrl(file),

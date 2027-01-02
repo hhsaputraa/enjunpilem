@@ -4,7 +4,7 @@ import { BookmarkPlus, FolderPlus, X, Loader2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
-import { useMobileWatchlist } from '@/hooks/useMobileWatchlist';
+import { useMediaWatchlistStatus } from '@/hooks/useMobileWatchlist';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToastHelpers } from '@/components/mobile/Toast';
@@ -37,13 +37,11 @@ export const MobileAddToSheet: React.FC<MobileAddToSheetProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const { isInWatchlist, toggleWatchlist, isAddingToWatchlist, isRemovingFromWatchlist } = useMobileWatchlist();
+  const { isInWatchlist: inWatchlist, toggleWatchlist, isPending: isWatchlistPending } = useMediaWatchlistStatus(mediaId, mediaType);
   const { showSuccess, showError } = useToastHelpers();
   const queryClient = useQueryClient();
   const [showCollections, setShowCollections] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-
-  const inWatchlist = isInWatchlist(String(mediaId));
 
   // Fetch user's collections
   const { data: collections = [], isLoading: collectionsLoading } = useQuery({
@@ -129,7 +127,7 @@ export const MobileAddToSheet: React.FC<MobileAddToSheetProps> = ({
       handleClose();
       return;
     }
-    toggleWatchlist({ id: String(mediaId), title, type: mediaType });
+    toggleWatchlist(title);
     handleClose();
   };
 
@@ -205,9 +203,9 @@ export const MobileAddToSheet: React.FC<MobileAddToSheetProps> = ({
               )}
               variant="ghost"
               onClick={handleWatchlistClick}
-              disabled={isAddingToWatchlist || isRemovingFromWatchlist}
+              disabled={isWatchlistPending}
             >
-              {(isAddingToWatchlist || isRemovingFromWatchlist) ? (
+              {isWatchlistPending ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
                 <BookmarkPlus className={cn("w-5 h-5", inWatchlist && "fill-primary")} />

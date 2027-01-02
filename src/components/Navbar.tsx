@@ -1,11 +1,23 @@
 "use client"
 
-import { Link, useLocation } from "react-router-dom"
-import { Film, Tv, Heart, Clock, List, LogOut, LogIn, User, Compass, SquareLibrary, RefreshCw, Home, LayoutDashboard } from "lucide-react"
+import { Link, useLocation, useNavigate } from "react-router-dom"
+import {
+  Film,
+  Tv,
+  Heart,
+  Clock,
+  List,
+  LogOut,
+  User,
+  Compass,
+  SquareLibrary,
+  RefreshCw,
+  Home,
+  LayoutDashboard,
+} from "lucide-react"
 import { Button } from "./ui/button"
-import { useNavigate } from "react-router-dom"
 import { supabase } from "@/integrations/supabase/client"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useToast } from "@/hooks/use-toast"
 import { prefetchSharedFilmsRoute } from "@/utils/prefetchSharedFilms"
@@ -39,31 +51,109 @@ const Navbar = () => {
   const { isAdmin } = useIsAdmin()
   const queryClient = useQueryClient()
   const [scrolled, setScrolled] = useState(false)
+  const [hidden, setHidden] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const headerRef = useRef<HTMLElement>(null)
+  const lastScrollYRef = useRef(0)
+  const revealReasonRef = useRef<"scroll" | "hover">("scroll")
+  const hideTimerRef = useRef<number | null>(null)
+  const menuOpenRef = useRef(false)
   const navigate = useNavigate()
   const location = useLocation()
   const { toast } = useToast()
   const { data: profile } = useUserProfile(user?.id)
-  const avatarUrl = profile?.avatar_url || (user as { user_metadata?: { avatar_url?: string } } | null)?.user_metadata?.avatar_url
+  const avatarUrl =
+    profile?.avatar_url ||
+    (user as { user_metadata?: { avatar_url?: string } } | null)?.user_metadata?.avatar_url
+
+  menuOpenRef.current = menuOpen
+
+  const clearHideTimer = useCallback(() => {
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current)
+      hideTimerRef.current = null
+    }
+  }, [])
+
+  const isHeaderEngaged = useCallback(() => {
+    if (menuOpenRef.current) return true
+    const activeEl = document.activeElement
+    return Boolean(headerRef.current && activeEl && headerRef.current.contains(activeEl))
+  }, [])
+
+  useEffect(() => {
+    clearHideTimer()
+    lastScrollYRef.current = typeof window !== "undefined" ? Math.max(0, window.scrollY) : 0
+    revealReasonRef.current = "scroll"
+    setHidden(false)
+  }, [location.pathname, clearHideTimer])
 
   useEffect(() => {
     let ticking = false
-    
+
     const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          setScrolled(window.scrollY > 20)
-          ticking = false
-        })
-        ticking = true
-      }
+      if (ticking) return
+      ticking = true
+
+      window.requestAnimationFrame(() => {
+        const currentY = Math.max(0, window.scrollY)
+        const delta = currentY - lastScrollYRef.current
+        const nextScrolled = currentY > 20
+
+        setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled))
+
+        if (currentY <= 32 || isHeaderEngaged()) {
+          clearHideTimer()
+          revealReasonRef.current = "scroll"
+          setHidden((prev) => (prev ? false : prev))
+        } else if (delta > 6 && currentY > 64) {
+          clearHideTimer()
+          revealReasonRef.current = "scroll"
+          setHidden((prev) => (prev ? prev : true))
+        } else if (delta < -4) {
+          clearHideTimer()
+          revealReasonRef.current = "scroll"
+          setHidden((prev) => (prev ? false : prev))
+        }
+
+        if (Math.abs(delta) >= 4 || currentY <= 32) {
+          lastScrollYRef.current = currentY
+        }
+
+        ticking = false
+      })
     }
 
     window.addEventListener("scroll", handleScroll, { passive: true })
-
     return () => {
       window.removeEventListener("scroll", handleScroll)
+      clearHideTimer()
     }
-  }, [])
+  }, [clearHideTimer, isHeaderEngaged])
+
+  const handleSensorEnter = () => {
+    clearHideTimer()
+    revealReasonRef.current = "hover"
+    setHidden(false)
+  }
+
+  const handleHeaderMouseLeave = () => {
+    if (revealReasonRef.current !== "hover") return
+    if (window.scrollY <= 64 || isHeaderEngaged()) return
+
+    clearHideTimer()
+    hideTimerRef.current = window.setTimeout(() => {
+      hideTimerRef.current = null
+      if (!isHeaderEngaged() && window.scrollY > 64) {
+        setHidden(true)
+      }
+    }, 280)
+  }
+
+  const handleHeaderFocusCapture = () => {
+    clearHideTimer()
+    setHidden(false)
+  }
 
   const handleLogout = async () => {
     try {
@@ -74,7 +164,7 @@ const Navbar = () => {
         description: "See you next time!",
       })
     } catch (err) {
-      const error = err as Error;
+      const error = err as Error
       toast({
         title: "Error logging out",
         description: error.message,
@@ -89,171 +179,204 @@ const Navbar = () => {
   }
 
   const isActive = (path: string) => {
-    if (path === "/" && location.pathname !== "/") return false
+    if (path === "/") return location.pathname === "/"
     return location.pathname.startsWith(path)
   }
 
   return (
-    <header 
-      className={cn(
-        "sticky top-0 z-50 w-full transition-colors duration-300",
-        "bg-background/95 backdrop-blur-md border-b border-border/60 shadow-sm",
-        scrolled && "shadow-md"
+    <>
+      {hidden && (
+        <div
+          data-testid="navbar-top-sensor"
+          aria-hidden="true"
+          onMouseEnter={handleSensorEnter}
+          className="fixed inset-x-0 top-0 z-40 h-5"
+        />
       )}
-    >
-      <div className="container mx-auto flex h-16 items-center justify-between gap-3 px-4 lg:px-6">
-        {/* Logo */}
-        <Link 
-          to="/" 
-          className="flex items-center gap-2.5 group"
-        >
-          <div className="relative flex items-center justify-center w-9 h-9 rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-110">
-            <LogoImage size={36} className="w-full h-full object-cover" />
-          </div>
-          <span className="text-xl font-bold tracking-tight text-foreground">
-            Enjun<span className="text-primary">Pilem</span>
-          </span>
-        </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden min-w-0 flex-1 lg:flex items-center gap-0 rounded-full border border-border/60 bg-muted/80 p-1 shadow-sm backdrop-blur-sm lg:mx-3">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.path}
-              to={link.path}
-              onMouseEnter={
+      <header
+        ref={headerRef}
+        onMouseEnter={clearHideTimer}
+        onMouseLeave={handleHeaderMouseLeave}
+        onFocusCapture={handleHeaderFocusCapture}
+        className={cn(
+          "sticky top-0 z-50 w-full border-b backdrop-blur-md transition-[transform,opacity,background-color,border-color] duration-300 ease-out motion-reduce:transition-none",
+          scrolled
+            ? "bg-background/95 border-border/70 shadow-sm"
+            : "bg-background/85 border-border/40",
+          hidden ? "-translate-y-full opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
+        )}
+      >
+        <div className="container relative mx-auto flex h-16 items-center justify-between gap-4 px-4 lg:px-6">
+          {/* Logo Only */}
+          <Link
+            to="/"
+            aria-label="EnjunPilem"
+            title="EnjunPilem"
+            className="group inline-flex shrink-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <LogoImage
+              size={32}
+              className="h-8 w-8 rounded-lg object-cover transition-transform duration-200 group-hover:scale-105"
+            />
+          </Link>
+
+          {/* Dead-Center Minimal Icon-Only Hover-Reveal Navigation */}
+          <nav
+            aria-label="Navigasi utama"
+            className="hidden items-center gap-1.5 md:absolute md:left-1/2 md:flex md:-translate-x-1/2"
+          >
+            {NAV_LINKS.map((link) => {
+              const active = isActive(link.path)
+              const prefetchProps =
                 link.path === "/shared-films"
-                  ? () => prefetchSharedFilmsRoute(queryClient, "desktop")
+                  ? {
+                      onMouseEnter: () => prefetchSharedFilmsRoute(queryClient, "desktop"),
+                      onFocus: () => prefetchSharedFilmsRoute(queryClient, "desktop"),
+                    }
                   : undefined
-              }
-              onFocus={
-                link.path === "/shared-films"
-                  ? () => prefetchSharedFilmsRoute(queryClient, "desktop")
-                  : undefined
-              }
-              className={cn(
-                "flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1.5 py-2 text-[13px] font-medium leading-none transition-colors duration-200 xl:px-2",
-                isActive(link.path)
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground hover:bg-background/50"
-              )}
-            >
-              {link.icon && <link.icon className="size-4 shrink-0" />}
-              <span className="whitespace-nowrap">{link.name}</span>
-            </Link>
-          ))}
-        </nav>
 
-        {/* Right Actions */}
-        <div className="flex items-center gap-3">
-          <div className="hidden lg:block w-full max-w-[240px]">
-            <SearchBar />
-          </div>
-
-          <ThemeToggle />
-
-          <div className="lg:hidden">
-              <Button variant="ghost" size="icon" onClick={() => navigate("/search")}>
-                  <Compass className="h-5 w-5" />
-              </Button>
-          </div>
-
-          {user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="rounded-full h-10 w-10 ring-2 ring-transparent hover:ring-primary/20 transition-all font-normal p-0 overflow-hidden"
+              return (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  aria-current={active ? "page" : undefined}
+                  {...prefetchProps}
+                  className={cn(
+                    "group inline-flex h-9 items-center rounded-full px-2.5 text-[13px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    active
+                      ? "text-primary"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
                 >
-                  <Avatar className="h-full w-full">
-                    <AvatarImage src={avatarUrl} />
-                    <AvatarFallback className="bg-primary/10 text-primary font-bold">
-                      {getUserInitials()}
-                    </AvatarFallback>
-                  </Avatar>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 overflow-hidden rounded-2xl border-border/50 shadow-xl bg-card/95 backdrop-blur-xl">
-                <DropdownMenuLabel className="font-normal p-4 bg-muted/30">
-                  <div className="flex flex-col space-y-1.5">
-                    <p className="text-sm font-semibold leading-none text-foreground">{user.email?.split("@")[0]}</p>
-                    <p className="text-xs leading-none text-muted-foreground">
-                      {user.email}
-                    </p>
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <div className="p-1">
+                  <link.icon
+                    className={cn(
+                      "h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-105",
+                      active && "text-primary"
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span className="grid grid-cols-[0fr] opacity-0 transition-[grid-template-columns,opacity,margin] duration-200 ease-out motion-reduce:transition-none group-hover:ml-2 group-hover:grid-cols-[1fr] group-hover:opacity-100 group-focus-visible:ml-2 group-focus-visible:grid-cols-[1fr] group-focus-visible:opacity-100">
+                    <span className="overflow-hidden whitespace-nowrap leading-none">
+                      {link.name}
+                    </span>
+                  </span>
+                </Link>
+              )
+            })}
+          </nav>
+
+          {/* Right Actions */}
+          <div className="flex shrink-0 items-center gap-1.5">
+            <SearchBar collapsible />
+
+            <ThemeToggle />
+
+            {user ? (
+              <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 overflow-hidden rounded-full p-0 font-normal ring-2 ring-transparent transition-all hover:ring-primary/20"
+                  >
+                    <Avatar className="h-full w-full">
+                      <AvatarImage src={avatarUrl} />
+                      <AvatarFallback className="bg-primary/10 font-bold text-primary">
+                        {getUserInitials()}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-56 overflow-hidden rounded-2xl border-border/60 bg-popover shadow-xl"
+                >
+                  <DropdownMenuLabel className="bg-muted/30 p-4 font-normal">
+                    <div className="flex flex-col space-y-1.5">
+                      <p className="text-sm font-semibold leading-none text-foreground">
+                        {user.email?.split("@")[0]}
+                      </p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {user.email}
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <div className="p-1">
                     <DropdownMenuItem asChild className="rounded-xl">
-                    <Link to="/profile" className="cursor-pointer">
+                      <Link to="/profile" className="cursor-pointer">
                         <User className="mr-2 h-4 w-4" />
                         <span>Profile</span>
-                    </Link>
+                      </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild className="rounded-xl">
-                    <Link to="/favorites" className="cursor-pointer">
+                      <Link to="/favorites" className="cursor-pointer">
                         <Heart className="mr-2 h-4 w-4" />
                         <span>Favorites</span>
-                    </Link>
+                      </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild className="rounded-xl">
-                    <Link to="/watchlist" className="cursor-pointer">
+                      <Link to="/watchlist" className="cursor-pointer">
                         <Clock className="mr-2 h-4 w-4" />
                         <span>Watchlist</span>
-                    </Link>
+                      </Link>
                     </DropdownMenuItem>
                     {isAdmin && (
                       <>
-                        <DropdownMenuItem asChild className="rounded-xl text-primary focus:text-primary focus:bg-primary/10 font-semibold">
+                        <DropdownMenuItem
+                          asChild
+                          className="rounded-xl font-semibold text-primary focus:bg-primary/10 focus:text-primary"
+                        >
                           <Link to="/admin" className="cursor-pointer">
                             <LayoutDashboard className="mr-2 h-4 w-4" />
                             <span>Admin Studio</span>
                           </Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem asChild className="rounded-xl text-[#0AC4E0] focus:text-[#0AC4E0] focus:bg-[#0AC4E0]/10">
+                        <DropdownMenuItem
+                          asChild
+                          className="rounded-xl text-[#0AC4E0] focus:bg-[#0AC4E0]/10 focus:text-[#0AC4E0]"
+                        >
                           <Link to="/import-collection" className="cursor-pointer">
-                              <RefreshCw className="mr-2 h-4 w-4" />
-                              <span>Import Items</span>
+                            <RefreshCw className="mr-2 h-4 w-4" />
+                            <span>Import Items</span>
                           </Link>
                         </DropdownMenuItem>
                       </>
                     )}
                     <DropdownMenuItem asChild className="rounded-xl">
-                    <Link to="/collections" className="cursor-pointer">
+                      <Link to="/collections" className="cursor-pointer">
                         <List className="mr-2 h-4 w-4" />
                         <span>Collections</span>
-                    </Link>
+                      </Link>
                     </DropdownMenuItem>
-                </div>
-                <DropdownMenuSeparator />
-                <div className="p-1">
-                    <DropdownMenuItem 
-                    onClick={handleLogout}
-                    className="text-destructive focus:text-destructive cursor-pointer rounded-xl bg-destructive/5 focus:bg-destructive/10"
+                  </div>
+                  <DropdownMenuSeparator />
+                  <div className="p-1">
+                    <DropdownMenuItem
+                      onClick={handleLogout}
+                      className="cursor-pointer rounded-xl bg-destructive/5 text-destructive focus:bg-destructive/10 focus:text-destructive"
                     >
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>Log out</span>
+                      <LogOut className="mr-2 h-4 w-4" />
+                      <span>Log out</span>
                     </DropdownMenuItem>
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <Button
-              onClick={() => navigate("/auth")}
-              size="sm"
-              className="rounded-full px-6 font-semibold shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all"
-            >
-              Sign In
-            </Button>
-          )}
-
-
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button
+                onClick={() => navigate("/auth")}
+                size="sm"
+                className="h-9 rounded-full px-5 text-xs font-semibold shadow-sm transition-shadow hover:shadow-md"
+              >
+                Sign In
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </>
   )
 }
 
 export default Navbar
-

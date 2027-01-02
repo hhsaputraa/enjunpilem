@@ -4,6 +4,7 @@ import { tmdbConfig } from '@/config/env';
 import { TMDBGenre, TMDBList, TMDBMediaItem } from '@/types/tmdb';
 import { DiscoverParams } from '@/types/cms';
 import { supabase } from '@/integrations/supabase/client';
+import { extractDirectedMovies } from '@/utils/director';
 
 // Use environment configuration
 const API_KEY = tmdbConfig.apiKey;
@@ -156,7 +157,7 @@ const detailsCache = new Map<string, Promise<any>>();
 export const getMovieDetails = (id: string) => {
   const cacheKey = `movie_${id}`;
   if (!detailsCache.has(cacheKey)) {
-    const promise = axios.get(`${BASE_URL}/movie/${id}?api_key=${API_KEY}`)
+    const promise = axios.get(`${BASE_URL}/movie/${id}?api_key=${API_KEY}&append_to_response=credits,external_ids`)
       .then(res => res.data)
       .catch(err => {
         detailsCache.delete(cacheKey);
@@ -170,7 +171,7 @@ export const getMovieDetails = (id: string) => {
 export const getTVDetails = (id: string) => {
   const cacheKey = `tv_${id}`;
   if (!detailsCache.has(cacheKey)) {
-    const promise = axios.get(`${BASE_URL}/tv/${id}?api_key=${API_KEY}`)
+    const promise = axios.get(`${BASE_URL}/tv/${id}?api_key=${API_KEY}&append_to_response=external_ids`)
       .then(res => res.data)
       .catch(err => {
         detailsCache.delete(cacheKey);
@@ -218,30 +219,34 @@ const mergeAndFilterRelated = (similar: TMDBMediaItem[] = [], recommended: TMDBM
   return merged.sort((a, b) => (b.vote_average ?? 0) - (a.vote_average ?? 0));
 };
 
-export const getMovieRecommendations = async (id: string) => {
-  try {
-    const [similarRes, recRes] = await Promise.all([
-      axios.get(`${BASE_URL}/movie/${id}/similar?api_key=${API_KEY}`),
-      axios.get(`${BASE_URL}/movie/${id}/recommendations?api_key=${API_KEY}`),
-    ]);
-    return mergeAndFilterRelated(similarRes.data.results, recRes.data.results);
-  } catch (error) {
-    console.error('Error fetching movie related:', error);
-    return [];
-  }
+export const getMovieRecommendations = (id: string): Promise<TMDBMediaItem[]> => {
+  return fetchWithCache(`movie_recs_${id}`, async () => {
+    try {
+      const [similarRes, recRes] = await Promise.all([
+        axios.get(`${BASE_URL}/movie/${id}/similar?api_key=${API_KEY}`),
+        axios.get(`${BASE_URL}/movie/${id}/recommendations?api_key=${API_KEY}`),
+      ]);
+      return mergeAndFilterRelated(similarRes.data.results, recRes.data.results);
+    } catch (error) {
+      console.error('Error fetching movie related:', error);
+      return [];
+    }
+  });
 };
 
-export const getTVRecommendations = async (id: string) => {
-  try {
-    const [similarRes, recRes] = await Promise.all([
-      axios.get(`${BASE_URL}/tv/${id}/similar?api_key=${API_KEY}`),
-      axios.get(`${BASE_URL}/tv/${id}/recommendations?api_key=${API_KEY}`),
-    ]);
-    return mergeAndFilterRelated(similarRes.data.results, recRes.data.results);
-  } catch (error) {
-    console.error('Error fetching TV related:', error);
-    return [];
-  }
+export const getTVRecommendations = (id: string): Promise<TMDBMediaItem[]> => {
+  return fetchWithCache(`tv_recs_${id}`, async () => {
+    try {
+      const [similarRes, recRes] = await Promise.all([
+        axios.get(`${BASE_URL}/tv/${id}/similar?api_key=${API_KEY}`),
+        axios.get(`${BASE_URL}/tv/${id}/recommendations?api_key=${API_KEY}`),
+      ]);
+      return mergeAndFilterRelated(similarRes.data.results, recRes.data.results);
+    } catch (error) {
+      console.error('Error fetching TV related:', error);
+      return [];
+    }
+  });
 };
 
 export const getMovieCredits = async (id: string) => {
@@ -252,6 +257,25 @@ export const getMovieCredits = async (id: string) => {
 export const getTVCredits = async (id: string) => {
   const response = await axios.get(`${BASE_URL}/tv/${id}/credits?api_key=${API_KEY}`);
   return response.data;
+};
+
+export const getMoviesByDirector = (directorId: string | number): Promise<TMDBMediaItem[]> => {
+  const safeId = encodeURIComponent(String(directorId));
+  return fetchWithCache(`director_movies_${safeId}`, async () => {
+    const response = await axios.get(
+      `${BASE_URL}/person/${safeId}/movie_credits?api_key=${API_KEY}`
+    );
+    return extractDirectedMovies(response.data?.crew);
+  });
+};
+
+export const getPersonName = (personId: string | number): Promise<string | null> => {
+  const safeId = encodeURIComponent(String(personId));
+  return fetchWithCache(`person_name_${safeId}`, async () => {
+    const response = await axios.get(`${BASE_URL}/person/${safeId}?api_key=${API_KEY}`);
+    const name = typeof response.data?.name === 'string' ? response.data.name.trim() : '';
+    return name || null;
+  });
 };
 
 export const getNowPlayingMovies = async (page: number = 1): Promise<{ items: TMDBMediaItem[]; totalPages: number }> => {

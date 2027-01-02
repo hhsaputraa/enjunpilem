@@ -379,7 +379,7 @@ git commit -m "feat(shared-films): redesign desktop SharedFilms with clean edito
   - Include crisp loading skeletons, error state with retry, and helpful empty states.
 
 - [ ] **Step 2: Add clean Shared Films entry shortcut in `src/components/mobile/pages/MobileCollections.tsx`**
-  - Add a compact, unobtrusive 1-row banner/link at the top of `MobileCollections` list (`"Shared Films Komunitas — Jelajahi koleksi publik"` with `Compass` & `ChevronRight` icons) navigating to `/shared-films` so mobile users can reach Shared Films effortlessly.
+  - Add a compact, unobtrusive 1-row banner/link at the top of `MobileCollections` list (`"Shared Films Komunitas  Jelajahi koleksi publik"` with `Compass` & `ChevronRight` icons) navigating to `/shared-films` so mobile users can reach Shared Films effortlessly.
 
 - [ ] **Step 3: Type-check Mobile pages**
 

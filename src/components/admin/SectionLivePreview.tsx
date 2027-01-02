@@ -97,7 +97,7 @@ export const SectionLivePreview: React.FC<SectionLivePreviewProps> = ({
               </div>
               <div className="p-2">
                 <p className="text-xs font-semibold line-clamp-1">{getSafeTitle(item)}</p>
-                <p className="text-[10px] text-muted-foreground">{getSafeYear(item) || '—'}</p>
+                <p className="text-[10px] text-muted-foreground">{getSafeYear(item) || ''}</p>
               </div>
             </div>
           ))}

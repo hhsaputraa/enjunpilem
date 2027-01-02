@@ -90,7 +90,7 @@ export const HeroSection = ({ trending }: HeroSectionProps) => {
         {/* Content */}
         <div className="relative h-full flex flex-col justify-end px-7 py-7 sm:px-16 sm:py-10 lg:px-20 lg:py-14 text-white z-10">
           <div className="max-w-2xl space-y-4">
-            {/* Clean Inline Metadata — no pill clutter */}
+            {/* Clean Inline Metadata  no pill clutter */}
             <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-white/80 tracking-wide">
               <span className="uppercase tracking-[0.16em] text-white/95 font-semibold">
                 {mediaType === 'tv' ? 'Serial TV' : 'Film'}

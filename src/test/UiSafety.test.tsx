@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MovieCard } from '@/components/MovieCard';
@@ -25,6 +25,15 @@ import { ResolvedMediaItem } from '@/services/sectionResolver';
 import { SharedCollectionCard } from '@/components/shared/SharedCollectionCard';
 import { SharedCollectionActions } from '@/components/shared/SharedCollectionActions';
 import { SharedPosterMosaic } from '@/components/shared/SharedPosterMosaic';
+import { DirectorCredit } from '@/components/DirectorCredit';
+import { ServerSelector } from '@/components/ServerSelector';
+import { ImdbButton } from '@/components/ImdbButton';
+import { buildImdbUrl, extractImdbId } from '@/utils/imdb';
+import { preconnectStreamingServer } from '@/utils/prefetchWatch';
+import { MobileVideoPlayer } from '@/components/mobile/MobileVideoPlayer';
+import Footer from '@/components/Footer';
+import Navbar from '@/components/Navbar';
+import { ThemeProvider } from '@/contexts/ThemeContext';
 import { enrichSharedCollection } from '@/services/sharedCollections';
 
 const queryClient = new QueryClient({
@@ -537,5 +546,282 @@ describe('🛡️ UI Safety & Anti-Crash Smoke Tests', () => {
 
     const contentWrapper = heading.closest('div.relative.h-full');
     expect(contentWrapper?.className).toContain('lg:px-20');
+  });
+
+  test('DirectorCredit renders clickable links for single/co-directors and null when empty', () => {
+    const { container, rerender } = render(
+      <TestWrapper>
+        <DirectorCredit directors={[]} />
+      </TestWrapper>
+    );
+    expect(container.firstChild).toBeNull();
+
+    rerender(
+      <TestWrapper>
+        <DirectorCredit
+          directors={[
+            { id: 19271, name: 'Anthony Russo' },
+            { id: 19272, name: 'Joe Russo' },
+          ]}
+        />
+      </TestWrapper>
+    );
+
+    expect(screen.getByText('Sutradara:')).toBeInTheDocument();
+    const link1 = screen.getByRole('link', { name: 'Anthony Russo' });
+    const link2 = screen.getByRole('link', { name: 'Joe Russo' });
+    expect(link1.getAttribute('href')).toBe(
+      '/search?director=19271&directorName=Anthony%20Russo'
+    );
+    expect(link2.getAttribute('href')).toBe(
+      '/search?director=19272&directorName=Joe%20Russo'
+    );
+  });
+
+  test('ServerSelector renders pill toggle switch and toggles between Server 1 and Server 2', () => {
+    const selected: string[] = [];
+    const { rerender } = render(
+      <TestWrapper>
+        <ServerSelector
+          currentServer="vidsrc"
+          onSelectServer={(srv) => {
+            selected.push(srv);
+          }}
+        />
+      </TestWrapper>
+    );
+
+    const toggle = screen.getByRole('switch');
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(toggle).toHaveTextContent('Server 1');
+
+    fireEvent.click(toggle);
+    expect(selected).toEqual(['vidrock']);
+
+    rerender(
+      <TestWrapper>
+        <ServerSelector
+          currentServer="vidrock"
+          onSelectServer={(srv) => {
+            selected.push(srv);
+          }}
+        />
+      </TestWrapper>
+    );
+
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expect(toggle).toHaveTextContent('Server 2');
+
+    fireEvent.click(toggle);
+    expect(selected).toEqual(['vidrock', 'vidsrc']);
+  });
+
+  test('extractImdbId and buildImdbUrl safely validate IMDb IDs', () => {
+    expect(extractImdbId({ imdb_id: 'tt0468569' })).toBe('tt0468569');
+    expect(extractImdbId({ imdb_id: '  tt0133093  ' })).toBe('tt0133093');
+    expect(extractImdbId({ imdb_id: null, external_ids: { imdb_id: 'tt0903747' } })).toBe('tt0903747');
+    expect(extractImdbId({ imdb_id: '', external_ids: { imdb_id: 'tt0903747' } })).toBeNull();
+    expect(extractImdbId({ imdb_id: 'javascript:alert(1)' })).toBeNull();
+    expect(extractImdbId({ imdb_id: '12345' })).toBeNull();
+    expect(extractImdbId(null)).toBeNull();
+
+    expect(buildImdbUrl('tt0468569')).toBe('https://www.imdb.com/title/tt0468569/');
+    expect(buildImdbUrl('  tt0468569  ')).toBe('https://www.imdb.com/title/tt0468569/');
+    expect(buildImdbUrl('javascript:alert(1)')).toBeNull();
+    expect(buildImdbUrl('')).toBeNull();
+    expect(buildImdbUrl(null)).toBeNull();
+  });
+
+  test('ImdbButton renders safe external link when valid and null when invalid or missing', () => {
+    const { container, rerender } = render(
+      <TestWrapper>
+        <ImdbButton imdbId={null} title="Film Tanpa IMDb" />
+      </TestWrapper>
+    );
+    expect(container.firstChild).toBeNull();
+
+    rerender(
+      <TestWrapper>
+        <ImdbButton imdbId="javascript:alert(1)" title="Bad ID" />
+      </TestWrapper>
+    );
+    expect(container.firstChild).toBeNull();
+
+    rerender(
+      <TestWrapper>
+        <ImdbButton imdbId="tt0468569" title="The Dark Knight" />
+      </TestWrapper>
+    );
+    const link = screen.getByRole('link', { name: /IMDb/i });
+    expect(link).toHaveAttribute('href', 'https://www.imdb.com/title/tt0468569/');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  test('preconnectStreamingServer injects idempotent preconnect links', () => {
+    document.head
+      .querySelectorAll('link[rel="preconnect"][href="https://vidsrc.sh"], link[rel="preconnect"][href="https://vidrock.net"]')
+      .forEach((node) => node.remove());
+
+    preconnectStreamingServer('vidsrc');
+    preconnectStreamingServer('vidsrc');
+    preconnectStreamingServer('vidrock');
+
+    expect(
+      document.head.querySelectorAll('link[rel="preconnect"][href="https://vidsrc.sh"]')
+    ).toHaveLength(1);
+    expect(
+      document.head.querySelectorAll('link[rel="preconnect"][href="https://vidrock.net"]')
+    ).toHaveLength(1);
+  });
+
+  test('MobileVideoPlayer mounts iframe immediately when ready and holds it while waiting', () => {
+    const { container, rerender } = render(
+      <TestWrapper>
+        <MobileVideoPlayer
+          movieId="157336"
+          movieTitle="Interstellar"
+          type="movie"
+          ready={false}
+        />
+      </TestWrapper>
+    );
+
+    expect(container.querySelector('iframe')).toBeNull();
+
+    rerender(
+      <TestWrapper>
+        <MobileVideoPlayer
+          movieId="157336"
+          movieTitle="Interstellar"
+          type="movie"
+          ready={true}
+        />
+      </TestWrapper>
+    );
+
+    const iframe = container.querySelector('iframe');
+    expect(iframe).not.toBeNull();
+    expect(iframe?.getAttribute('title')).toBe('Interstellar');
+  });
+
+  test('Footer renders real routes without dead links, lazy-loads logo, and handles scroll-to-top', () => {
+    render(
+      <TestWrapper>
+        <Footer />
+      </TestWrapper>
+    );
+
+    const expectedRoutes = [
+      '/navmovies',
+      '/navtvshows',
+      '/shared-films',
+      '/watchlist',
+      '/collections',
+      '/favorites',
+      '/search',
+    ];
+    const hrefs = screen.getAllByRole('link').map((el) => el.getAttribute('href'));
+    expectedRoutes.forEach((route) => {
+      expect(hrefs).toContain(route);
+    });
+
+    ['/about', '/contact', '/careers', '/press'].forEach((deadRoute) => {
+      expect(hrefs).not.toContain(deadRoute);
+    });
+
+    const tmdbLink = screen.getByRole('link', { name: 'TMDB' });
+    expect(tmdbLink).toHaveAttribute('target', '_blank');
+    expect(tmdbLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+    const logoImg = screen.getByAltText('EnjunPilem Logo');
+    expect(logoImg).toHaveAttribute('loading', 'lazy');
+
+    fireEvent.click(screen.getByRole('button', { name: /Kembali ke atas/i }));
+  });
+
+  test('Navbar is logo-only, dead-centered, hover-reveal, and auto-hides/reveals on scroll and top hover', async () => {
+    Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
+
+    render(
+      <ThemeProvider>
+        <TestWrapper>
+          <Navbar />
+        </TestWrapper>
+      </ThemeProvider>
+    );
+
+    const header = screen.getByRole('banner');
+    expect(header.className).toContain('translate-y-0');
+
+    // Logo-only brand (no visible text wordmark)
+    const brandLink = screen.getByRole('link', { name: 'EnjunPilem' });
+    expect(brandLink).toHaveAttribute('href', '/');
+    expect(brandLink.textContent).toBe('');
+
+    const nav = screen.getByRole('navigation', { name: 'Navigasi utama' });
+    expect(nav.className).toContain('md:left-1/2');
+    expect(nav.className).toContain('md:-translate-x-1/2');
+    expect(nav.className).not.toContain('bg-muted/60');
+
+    const expectedNav: Array<[string, string]> = [
+      ['Home', '/'],
+      ['Movies', '/navmovies'],
+      ['TV Shows', '/navtvshows'],
+      ['Collections', '/collections'],
+      ['Shared Films', '/shared-films'],
+    ];
+
+    expectedNav.forEach(([name, href]) => {
+      const link = screen.getByRole('link', { name });
+      expect(link).toHaveAttribute('href', href);
+      const revealSpan = link.querySelector('span.grid');
+      expect(revealSpan?.className).toContain('grid-cols-[0fr]');
+      expect(revealSpan?.className).toContain('group-hover:grid-cols-[1fr]');
+    });
+
+    const homeLink = screen.getByRole('link', { name: 'Home' });
+    expect(homeLink).toHaveAttribute('aria-current', 'page');
+    expect(homeLink.className).toContain('text-primary');
+    expect(homeLink.querySelector('.bottom-1')).toBeNull();
+
+    // Collapsible search starts as icon-only hover-reveal button
+    expect(screen.queryByPlaceholderText(/Cari film/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(screen.getByPlaceholderText(/Cari film/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup pencarian' }));
+    expect(screen.queryByPlaceholderText(/Cari film/i)).not.toBeInTheDocument();
+
+    // Blur button so focus engagement guard doesn't block auto-hide simulation
+    (document.activeElement as HTMLElement | null)?.blur?.();
+
+    // Scroll down -> hides navbar & mounts top sensor
+    Object.defineProperty(window, 'scrollY', { value: 200, writable: true, configurable: true });
+    fireEvent.scroll(window);
+    await waitFor(() => {
+      expect(header.className).toContain('-translate-y-full');
+    });
+
+    // Cursor enters top edge sensor -> reveals navbar
+    const sensor = screen.getByTestId('navbar-top-sensor');
+    fireEvent.mouseEnter(sensor);
+    expect(header.className).toContain('translate-y-0');
+
+    // Scroll further down -> hides again
+    Object.defineProperty(window, 'scrollY', { value: 320, writable: true, configurable: true });
+    fireEvent.scroll(window);
+    await waitFor(() => {
+      expect(header.className).toContain('-translate-y-full');
+    });
+
+    // Slight scroll up -> reveals navbar
+    Object.defineProperty(window, 'scrollY', { value: 260, writable: true, configurable: true });
+    fireEvent.scroll(window);
+    await waitFor(() => {
+      expect(header.className).toContain('translate-y-0');
+    });
+
+    // Reset scrollY
+    Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
   });
 });

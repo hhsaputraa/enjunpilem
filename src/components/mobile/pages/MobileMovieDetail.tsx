@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useNavigate, useParams,useLocation  } from 'react-router-dom';
 // Using regular img tag instead of next/image
 import { DetailLayout } from '../MobileLayout';
@@ -23,8 +23,19 @@ import {
 } from 'lucide-react';
 import { useContentDetails, useContentCredits, useContentRecommendations, formatContentForMobile } from '@/hooks/useMobileApi';
 import { useAuth } from '@/contexts/AuthContext';
-import { MobileAddToSheet } from '@/components/mobile/MobileAddToSheet';
+import { useMediaWatchlistStatus } from '@/hooks/useMobileWatchlist';
+import { preconnectStreamingServer, prefetchWatchChunk } from '@/utils/prefetchWatch';
+import { extractMovieDirectors } from '@/utils/director';
+import { DirectorCredit } from '@/components/DirectorCredit';
+import { extractImdbId } from '@/utils/imdb';
+import { ImdbButton } from '@/components/ImdbButton';
 import { cn } from '@/lib/utils';
+
+const LazyMobileAddToSheet = lazy(() =>
+  import('@/components/mobile/MobileAddToSheet').then((m) => ({
+    default: m.MobileAddToSheet,
+  }))
+);
 
 interface MovieDetail {
   id: string;
@@ -77,17 +88,41 @@ export const MobileMovieDetail: React.FC = () => {
     }
   }, [user, location.state]);
 
-  // Use real TMDB data
-  const { data: movieDetails, isLoading, error } = useContentDetails(movieType, movieId);
-  const { data: credits } = useContentCredits(movieType, movieId);
-  const { data: recommendations } = useContentRecommendations(movieType, movieId);
+  // Pre-warm MobileWatch chunk & preferred streaming server while user reads details
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      prefetchWatchChunk(true);
+      try {
+        const saved = localStorage.getItem('preferred_streaming_server');
+        preconnectStreamingServer(saved === 'vidrock' ? 'vidrock' : 'vidsrc');
+      } catch {
+        preconnectStreamingServer('vidsrc');
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, []);
 
-  // Transform data for mobile
+  // Use real TMDB data (movies already include credits in getMovieDetails)
+  const { data: movieDetails, isLoading, error } = useContentDetails(movieType, movieId);
+  const { data: credits } = useContentCredits(movieType, movieId, movieType === 'tv');
+  const { data: recommendations } = useContentRecommendations(movieType, movieId);
+  const { isInWatchlist } = useMediaWatchlistStatus(movieId, movieType);
+
+  const directors = React.useMemo(
+    () => (movieType === 'movie' ? extractMovieDirectors(credits ?? movieDetails?.credits) : []),
+    [movieType, credits, movieDetails?.credits]
+  );
+
+  const imdbId = React.useMemo(() => extractImdbId(movieDetails), [movieDetails]);
+
+  // Transform data for mobile (movies use credits bundled with movieDetails)
+  const resolvedCredits = credits ?? movieDetails?.credits;
   const movie = movieDetails ? {
     ...formatContentForMobile(movieDetails),
+    isInWatchlist,
     runtime: movieDetails.runtime || movieDetails.episode_run_time?.[0] || 0,
     genres: movieDetails.genres?.map((g: { name: string }) => g.name) || [],
-    cast: credits?.cast?.slice(0, 10).map((actor: { id: number; name: string; character: string; profile_path?: string }) => ({
+    cast: resolvedCredits?.cast?.slice(0, 10).map((actor: { id: number; name: string; character: string; profile_path?: string }) => ({
       id: actor.id.toString(),
       name: actor.name,
       character: actor.character,
@@ -214,10 +249,10 @@ export const MobileMovieDetail: React.FC = () => {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex items-center gap-2 pt-2">
               <Button
                 onClick={handlePlay}
-                className="flex-1 h-12 bg-primary hover:bg-primary/90 text-white font-semibold rounded-xl shadow-lg"
+                className="flex-1 h-12 whitespace-nowrap bg-primary hover:bg-primary/90 text-white font-semibold rounded-xl shadow-lg"
               >
                 <Play className="w-5 h-5 mr-2" fill="currentColor" />
                 Tonton Sekarang
@@ -226,7 +261,8 @@ export const MobileMovieDetail: React.FC = () => {
               <Button
                 variant="outline"
                 onClick={handleWatchlistToggle}
-                className="h-12 px-4 bg-black/40 backdrop-blur-sm border-white/30 text-white hover:bg-white/10 rounded-xl"
+                aria-label="Simpan ke Watchlist atau Koleksi"
+                className="h-12 w-12 px-0 shrink-0 bg-black/40 backdrop-blur-sm border-white/30 text-white hover:bg-white/10 rounded-xl"
               >
                 {movie.isInWatchlist ? (
                   <Check className="w-5 h-5" />
@@ -234,6 +270,13 @@ export const MobileMovieDetail: React.FC = () => {
                   <Plus className="w-5 h-5" />
                 )}
               </Button>
+
+              <ImdbButton
+                imdbId={imdbId}
+                title={movie.title}
+                variant="overlay"
+                className="h-12 px-3 shrink-0"
+              />
             </div>
           </div>
 
@@ -247,6 +290,11 @@ export const MobileMovieDetail: React.FC = () => {
 
         {/* Content Sections */}
         <div className="px-4 space-y-8">
+          {/* Director (Movie Only) */}
+          {movieType === 'movie' && directors.length > 0 && (
+            <DirectorCredit directors={directors} />
+          )}
+
           {/* Synopsis */}
           <section className="space-y-3">
             <h2 className="text-xl font-bold">Sinopsis</h2>
@@ -318,19 +366,23 @@ export const MobileMovieDetail: React.FC = () => {
         </div>
       </div>
 
-      {/* Add to Watchlist / Collection Sheet */}
-      <MobileAddToSheet
-        isOpen={isSheetOpen}
-        onClose={() => setIsSheetOpen(false)}
-        mediaId={Number(movieId)}
-        mediaType={movieType}
-        title={movie.title}
-        posterPath={movieDetails?.poster_path}
-        overview={movie.overview}
-        voteAverage={movieDetails?.vote_average}
-        releaseDate={movieDetails?.release_date}
-        firstAirDate={movieDetails?.first_air_date}
-      />
+      {/* Add to Watchlist / Collection Sheet (lazy-mounted on demand) */}
+      {isSheetOpen && (
+        <Suspense fallback={null}>
+          <LazyMobileAddToSheet
+            isOpen={isSheetOpen}
+            onClose={() => setIsSheetOpen(false)}
+            mediaId={Number(movieId)}
+            mediaType={movieType}
+            title={movie.title}
+            posterPath={movieDetails?.poster_path}
+            overview={movie.overview}
+            voteAverage={movieDetails?.vote_average}
+            releaseDate={movieDetails?.release_date}
+            firstAirDate={movieDetails?.first_air_date}
+          />
+        </Suspense>
+      )}
     </DetailLayout>
   );
 };

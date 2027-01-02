@@ -8,7 +8,7 @@ export const Skeleton: React.FC<{ className?: string }> = ({ className }) => (
   <div className={cn("animate-pulse bg-muted rounded", className)} />
 );
 
-// Hero skeleton — mengandung teks nyata agar Lighthouse bisa detect LCP element
+// Hero skeleton  mengandung teks nyata agar Lighthouse bisa detect LCP element
 // saat data TMDB belum selesai di-fetch. Tanpa teks ini = NO_LCP.
 // PENTING: Teks harus visible (tidak opacity:0) agar bisa jadi LCP candidate
 export const HeroSkeleton: React.FC = () => (
@@ -19,7 +19,7 @@ export const HeroSkeleton: React.FC = () => (
         <Skeleton className="h-6 w-16 rounded-full" />
         <Skeleton className="h-6 w-12 rounded-full" />
       </div>
-      {/* h1 visible — LCP candidate saat hero image belum load */}
+      {/* h1 visible  LCP candidate saat hero image belum load */}
       {/* CRITICAL: Text must be visible (not opacity:0) to be detected as LCP */}
       <h1 className="text-2xl font-bold text-white leading-tight opacity-100">
         Memuat konten terbaru...

@@ -9,20 +9,20 @@ import { PageLoading } from "./components/mobile/Skeletons";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 
-// ─── EAGER IMPORTS — critical path, harus ada sebelum apapun render ───────────
+// ─── EAGER IMPORTS  critical path, harus ada sebelum apapun render ───────────
 // MobileHome: eager karena LCP ada di sini (hero image)
 import { MobileHome } from "./components/mobile/pages/MobileHome";
-// TooltipProvider: eager karena dia wrap seluruh tree — lazy = null screen
+// TooltipProvider: eager karena dia wrap seluruh tree  lazy = null screen
 import { TooltipProvider } from "@/components/ui/tooltip";
 // ToastProvider mobile: eager karena dia wrap seluruh mobile tree
 import { ToastProvider } from "./components/mobile/Toast";
 
-// ─── LAZY — tidak di critical path ────────────────────────────────────────────
+// ─── LAZY  tidak di critical path ────────────────────────────────────────────
 // Shell desktop
 const Navbar = lazy(() => import("./components/Navbar"));
 const Footer = lazy(() => import("@/components/Footer"));
 
-// UI providers — render di luar tree utama, tidak block LCP
+// UI providers  render di luar tree utama, tidak block LCP
 const Toaster = lazy(() => import("@/components/ui/toaster").then(m => ({ default: m.Toaster })));
 const Sonner = lazy(() => import("@/components/ui/sonner").then(m => ({ default: m.Toaster })));
 
@@ -49,7 +49,7 @@ const ImportCollection = lazy(() => import("./pages/ImportCollection"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const Admin = lazy(() => import("./pages/Admin"));
 
-// Mobile Pages (Lazy — not on critical path)
+// Mobile Pages (Lazy  not on critical path)
 const MobileExplore = lazy(() => import("./components/mobile/pages/MobileExplore").then(m => ({ default: m.MobileExplore })));
 const MobileMovies = lazy(() => import("./components/mobile/pages/MobileMovies").then(m => ({ default: m.MobileMovies })));
 const MobileTVShows = lazy(() => import("./components/mobile/pages/MobileTVShows").then(m => ({ default: m.MobileTVShows })));
@@ -90,15 +90,15 @@ const Layout = () => {
   // ─── MOBILE LAYOUT ──────────────────────────────────────────────────────────
   if (isMobile) {
     return (
-      // ToastProvider & TooltipProvider sekarang EAGER — tidak ada null screen
+      // ToastProvider & TooltipProvider sekarang EAGER  tidak ada null screen
       <ToastProvider>
         <TooltipProvider>
-          {/* Toaster/Sonner lazy OK — tidak block render konten */}
+          {/* Toaster/Sonner lazy OK  tidak block render konten */}
           <SilentSuspense><Toaster /></SilentSuspense>
           <SilentSuspense><Sonner /></SilentSuspense>
           <ScrollToTop />
           {/*
-            Route "/" render MobileHome langsung — eager import, tidak ada Suspense.
+            Route "/" render MobileHome langsung  eager import, tidak ada Suspense.
             Semua route lain lazy dengan per-route Suspense.
           */}
           <Routes>

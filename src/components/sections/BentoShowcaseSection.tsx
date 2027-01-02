@@ -45,7 +45,7 @@ export const BentoShowcaseSection: React.FC<BentoShowcaseSectionProps> = ({
         </div>
       ) : !featured ? null : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Primary Editorial Lead Card — clean artwork, zero top stickers */}
+          {/* Primary Editorial Lead Card  clean artwork, zero top stickers */}
           <Link
             to={`/${getSafeMediaType(featured)}/${featured.id}`}
             className="group relative lg:col-span-6 aspect-[16/10] lg:aspect-auto rounded-2xl overflow-hidden bg-muted ring-1 ring-border/40 hover:ring-foreground/30 transition-all"
@@ -89,7 +89,7 @@ export const BentoShowcaseSection: React.FC<BentoShowcaseSectionProps> = ({
             </div>
           </Link>
 
-          {/* Secondary 2x2 Grid — clean frames */}
+          {/* Secondary 2x2 Grid  clean frames */}
           <div className="lg:col-span-6 grid grid-cols-2 gap-4">
             {secondary.map((item) => {
               const mediaType = getSafeMediaType(item);

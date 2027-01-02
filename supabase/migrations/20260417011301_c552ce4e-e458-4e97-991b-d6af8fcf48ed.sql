@@ -17,10 +17,10 @@ DROP VIEW IF EXISTS public.user_profiles;
 -- and returns nothing sensitive. Since signInWithPassword requires email on
 -- the client side, we provide a function `lookup_email_for_login` that
 -- returns the email ONLY when the correct password is later validated by
--- Supabase auth — but that's not possible in one call. The minimal-leak
+-- Supabase auth  but that's not possible in one call. The minimal-leak
 -- approach: expose `username_to_email` only to authenticated context is
 -- impossible (login is pre-auth). So: keep a SECURITY DEFINER RPC that
--- returns the email but rate-limit at app level — OR force users to log in
+-- returns the email but rate-limit at app level  OR force users to log in
 -- with email. We choose: REMOVE username login support; users must use email.
 -- This fully eliminates the enumeration vector.
 

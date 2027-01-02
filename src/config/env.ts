@@ -66,7 +66,7 @@ export const env: EnvConfig = {
   
   app: {
     name: getOptionalEnvVar('VITE_APP_NAME', 'EnjunPilem'),
-    version: getOptionalEnvVar('VITE_APP_VERSION', '2.0.0'),
+    version: getOptionalEnvVar('VITE_APP_VERSION', '2.1.0'),
     description: getOptionalEnvVar('VITE_APP_DESCRIPTION', 'Your ultimate destination for movies and TV shows'),
   },
   

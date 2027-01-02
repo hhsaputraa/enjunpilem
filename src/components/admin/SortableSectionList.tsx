@@ -126,7 +126,7 @@ const SortableSectionCard: React.FC<SortableRowProps> = ({
           {index + 1}
         </span>
 
-        {/* Info — clean single metadata line, zero badge clutter */}
+        {/* Info  clean single metadata line, zero badge clutter */}
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-sm sm:text-[15px] text-foreground truncate">
             {section.title}

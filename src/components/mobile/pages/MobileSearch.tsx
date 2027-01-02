@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PageLayout } from '../MobileLayout';
 import { SearchBar } from '../SearchBar';
 import { PosterCard } from '../PosterCard';
@@ -10,8 +10,14 @@ import { SearchError } from '../ErrorState';
 import { NoSearchResults } from '../EmptyState';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { TrendingUp, Clock, X, RefreshCw, Bookmark, Check, Film, Tv, Flame } from 'lucide-react';
-import { useSearch as useSearchAPI, useTrending, transformTMDBData } from '@/hooks/useMobileApi';
+import { TrendingUp, Clock, X, RefreshCw, Bookmark, Check, Film, Tv, Flame, Clapperboard } from 'lucide-react';
+import {
+  useSearch as useSearchAPI,
+  useTrending,
+  useMoviesByDirector,
+  usePersonName,
+  transformTMDBData,
+} from '@/hooks/useMobileApi';
 import { useMobileWatchlist } from '@/hooks/useMobileWatchlist';
 import { cn } from '@/lib/utils';
 import { TMDBMediaItem } from '@/types/tmdb';
@@ -54,21 +60,60 @@ const mockResults: SearchResult[] = Array.from({ length: 15 }, (_, i) => ({
 
 export const MobileSearch: React.FC = () => {
   const navigate = useNavigate();
-  const [query, setQuery] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawDirectorId = searchParams.get('director') || '';
+  const directorId = /^\d+$/.test(rawDirectorId) ? rawDirectorId : '';
+  const directorNameParam = searchParams.get('directorName')?.trim() || '';
+  const urlQuery = searchParams.get('q') || '';
+  const isDirectorMode = Boolean(directorId);
+
+  const [query, setQuery] = useState(urlQuery);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
 
   // Watchlist hook
   const { isInWatchlist, toggleWatchlist } = useMobileWatchlist();
 
-  // Use real TMDB search API
-  const { data: searchResults, isLoading, error } = useSearchAPI(query, query.length > 2);
+  // Sync URL query param when navigating to /search?q=...
+  useEffect(() => {
+    if (!isDirectorMode && urlQuery && urlQuery !== query) {
+      setQuery(urlQuery);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlQuery, isDirectorMode]);
+
+  // Use real TMDB search API (paused in director mode)
+  const {
+    data: searchResults,
+    isLoading: isSearchLoading,
+    error: searchError,
+  } = useSearchAPI(query, !isDirectorMode && query.length > 2);
+
+  // Director filmography query
+  const {
+    data: directorMovies = [],
+    isLoading: isDirectorLoading,
+    error: directorError,
+  } = useMoviesByDirector(directorId || null);
+
+  const { data: fetchedDirectorName } = usePersonName(
+    directorId || null,
+    isDirectorMode && !directorNameParam
+  );
+
+  const resolvedDirectorName = directorNameParam || fetchedDirectorName || 'Sutradara';
 
   // Use trending data for dynamic trending searches
   const { data: trendingData, isLoading: trendingLoading } = useTrending();
 
   // Transform TMDB data for mobile
-  const results = searchResults ? transformTMDBData(searchResults) : [];
+  const results = isDirectorMode
+    ? transformTMDBData(directorMovies)
+    : searchResults
+      ? transformTMDBData(searchResults)
+      : [];
+  const isLoading = isDirectorMode ? isDirectorLoading : isSearchLoading;
+  const error = isDirectorMode ? directorError : searchError;
 
   // Extract trending titles for search suggestions
   const trendingSearches = React.useMemo(() => {
@@ -120,9 +165,19 @@ export const MobileSearch: React.FC = () => {
     setQuery(term);
   };
 
+  const handleQueryChange = (nextQuery: string) => {
+    setQuery(nextQuery);
+    if (isDirectorMode && nextQuery.trim()) {
+      setSearchParams({});
+    }
+  };
+
   const clearSearch = () => {
     setQuery('');
     setHasSearched(false);
+    if (isDirectorMode || urlQuery) {
+      setSearchParams({});
+    }
   };
 
   return (
@@ -135,15 +190,15 @@ export const MobileSearch: React.FC = () => {
         <div className="px-4 pt-2">
           <SearchBar
             value={query}
-            onChange={setQuery}
-            onSearch={setQuery}
-            autoFocus
+            onChange={handleQueryChange}
+            onSearch={handleQueryChange}
+            autoFocus={!isDirectorMode}
             recentSearches={recentSearches}
           />
         </div>
 
         {/* Content */}
-        {!query.trim() ? (
+        {!isDirectorMode && !query.trim() ? (
           // Empty state - show trending and recent
           <div className="space-y-6">
             {/* Trending Searches */}
@@ -244,14 +299,23 @@ export const MobileSearch: React.FC = () => {
           // Search results
           <div className="space-y-4">
             {/* Search Info */}
-            <div className="px-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">
-                  {isLoading ? 'Mencari...' : `Hasil untuk "${query}"`}
-                </span>
+            <div className="px-4 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                {isDirectorMode ? (
+                  <>
+                    <Clapperboard className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                    <span className="text-sm font-medium truncate">
+                      {isLoading ? 'Memuat filmografi...' : `Sutradara: ${resolvedDirectorName}`}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-sm text-muted-foreground truncate">
+                    {isLoading ? 'Mencari...' : `Hasil untuk "${query}"`}
+                  </span>
+                )}
                 {!isLoading && results.length > 0 && (
-                  <Badge variant="secondary" className="text-xs">
-                    {results.length} hasil
+                  <Badge variant="secondary" className="text-xs shrink-0">
+                    {isDirectorMode ? `${results.length} film` : `${results.length} hasil`}
                   </Badge>
                 )}
               </div>
@@ -259,7 +323,7 @@ export const MobileSearch: React.FC = () => {
                 variant="ghost"
                 size="sm"
                 onClick={clearSearch}
-                className="text-xs text-muted-foreground"
+                className="text-xs text-muted-foreground shrink-0"
               >
                 Hapus
               </Button>
@@ -268,14 +332,14 @@ export const MobileSearch: React.FC = () => {
             {/* Results */}
             {error ? (
               <SearchError
-                query={query}
+                query={isDirectorMode ? resolvedDirectorName : query}
                 onRetry={() => window.location.reload()}
               />
             ) : isLoading ? (
               <SearchResultsSkeleton />
-            ) : results.length === 0 && hasSearched ? (
+            ) : results.length === 0 && (isDirectorMode || hasSearched) ? (
               <NoSearchResults
-                query={query}
+                query={isDirectorMode ? resolvedDirectorName : query}
                 onClear={clearSearch}
               />
             ) : (

@@ -407,19 +407,19 @@ export const AdminWorkspace: React.FC<AdminWorkspaceProps> = ({ isMobileShell = 
     },
     {
       label: 'Total Pengguna',
-      value: statsLoading ? '—' : String(dashboardStats?.totalUsers ?? 0),
+      value: statsLoading ? '' : String(dashboardStats?.totalUsers ?? 0),
       sub: 'Akun terdaftar di platform',
       icon: Users,
     },
     {
       label: 'Koleksi Komunitas',
-      value: statsLoading ? '—' : String(dashboardStats?.sharedCollectionsCount ?? 0),
+      value: statsLoading ? '' : String(dashboardStats?.sharedCollectionsCount ?? 0),
       sub: 'Koleksi dibagikan publik',
       icon: Library,
     },
     {
       label: 'Aktivitas Tontonan',
-      value: statsLoading ? '—' : String(dashboardStats?.recentWatchesCount ?? 0),
+      value: statsLoading ? '' : String(dashboardStats?.recentWatchesCount ?? 0),
       sub: 'Riwayat 14 hari terakhir',
       icon: Activity,
     },

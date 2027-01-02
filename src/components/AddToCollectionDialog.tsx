@@ -33,6 +33,11 @@ interface AddToCollectionDialogProps {
   voteAverage?: number;
   releaseDate?: string;
   firstAirDate?: string;
+  triggerLabel?: string;
+  triggerClassName?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }
 
 export const AddToCollectionDialog = ({ 
@@ -44,9 +49,20 @@ export const AddToCollectionDialog = ({
   overview,
   voteAverage,
   releaseDate,
-  firstAirDate
+  firstAirDate,
+  triggerLabel = 'Add to Collection',
+  triggerClassName,
+  open,
+  onOpenChange,
+  hideTrigger = false,
 }: AddToCollectionDialogProps) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = typeof open === 'boolean';
+  const isOpen = isControlled ? open : internalOpen;
+  const setIsOpen = (nextOpen: boolean) => {
+    if (!isControlled) setInternalOpen(nextOpen);
+    onOpenChange?.(nextOpen);
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -77,7 +93,7 @@ export const AddToCollectionDialog = ({
       if (error) throw error;
       return data;
     },
-    enabled: !!user,
+    enabled: !!user && isOpen,
   });
 
   const createCollection = useMutation({
@@ -164,12 +180,20 @@ export const AddToCollectionDialog = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" className="flex items-center gap-2 bg-background/50 backdrop-blur-sm border-border hover:bg-accent text-foreground transition-all duration-300">
-          <FolderPlus className="w-4 h-4 text-primary" />
-          Add to Collection
-        </Button>
-      </DialogTrigger>
+      {!hideTrigger && (
+        <DialogTrigger asChild>
+          <Button
+            variant="outline"
+            className={cn(
+              'flex items-center gap-2 bg-background/50 backdrop-blur-sm border-border hover:bg-accent text-foreground transition-colors duration-200',
+              triggerClassName
+            )}
+          >
+            <FolderPlus className="w-4 h-4 text-primary" />
+            {triggerLabel}
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-[500px] p-0 overflow-hidden border-border bg-card text-card-foreground shadow-2xl">
         <DialogHeader className="px-6 pt-6 pb-2">
           <DialogTitle className="text-2xl font-bold text-foreground tracking-tight">

@@ -43,7 +43,7 @@ export default defineConfig(({ mode }) => {
   build: {
     cssCodeSplit: true,
     chunkSizeWarningLimit: 600,
-    // Target browser modern — mengurangi polyfill yang tidak perlu
+    // Target browser modern  mengurangi polyfill yang tidak perlu
     target: ['es2020', 'chrome80', 'safari14'],
     minify: 'terser',
     terserOptions: {
@@ -87,7 +87,7 @@ export default defineConfig(({ mode }) => {
             return 'radix-primitives';
           }
 
-          // React core — react + react-dom + scheduler harus satu instance
+          // React core  react + react-dom + scheduler harus satu instance
           // react-router-dom dipisah agar long task react-vendor lebih kecil
           if (id.includes('node_modules/react/') ||
               id.includes('node_modules/react-dom/') ||
@@ -95,14 +95,14 @@ export default defineConfig(({ mode }) => {
             return 'react-core';
           }
 
-          // React Router — pisah dari react-core untuk memecah long task 542ms
+          // React Router  pisah dari react-core untuk memecah long task 542ms
           if (id.includes('node_modules/react-router-dom/') ||
               id.includes('node_modules/react-router/') ||
               id.includes('node_modules/@remix-run/')) {
             return 'react-router';
           }
 
-          // Supabase — besar, hanya dibutuhkan setelah auth
+          // Supabase  besar, hanya dibutuhkan setelah auth
           if (id.includes('node_modules/@supabase/')) {
             return 'supabase-vendor';
           }
@@ -112,24 +112,24 @@ export default defineConfig(({ mode }) => {
             return 'query-vendor';
           }
 
-          // Lucide icons — 1.1MB, pisah agar tidak masuk main chunk
+          // Lucide icons  1.1MB, pisah agar tidak masuk main chunk
           // Tree-shaking sudah bekerja tapi chunk tetap besar karena banyak icon dipakai
           if (id.includes('node_modules/lucide-react')) {
             return 'lucide-icons';
           }
 
-          // Axios — dipakai oleh tmdb service
+          // Axios  dipakai oleh tmdb service
           if (id.includes('node_modules/axios')) {
             return 'axios-vendor';
           }
 
-          // Sonner toast — lazy loaded, pisah dari main
+          // Sonner toast  lazy loaded, pisah dari main
           if (id.includes('node_modules/sonner') ||
               id.includes('node_modules/next-themes')) {
             return 'sonner-vendor';
           }
 
-          // Radix UI — pisah per kelompok komponen agar radix-misc tidak jadi
+          // Radix UI  pisah per kelompok komponen agar radix-misc tidak jadi
           // catch-all raksasa (sebelumnya 87% unused = 31KB terbuang)
           if (id.includes('node_modules/@radix-ui/react-dialog') ||
               id.includes('node_modules/@radix-ui/react-alert-dialog')) {
@@ -162,18 +162,18 @@ export default defineConfig(({ mode }) => {
             return 'radix-primitives';
           }
 
-          // DnD Kit — hanya dipakai di CollectionDetails
+          // DnD Kit  hanya dipakai di CollectionDetails
           if (id.includes('node_modules/@dnd-kit/')) {
             return 'dnd-vendor';
           }
 
-          // Recharts — hanya dipakai jika ada chart
+          // Recharts  hanya dipakai jika ada chart
           if (id.includes('node_modules/recharts') ||
               id.includes('node_modules/d3-')) {
             return 'chart-vendor';
           }
 
-          // Google OAuth — hanya dipakai di halaman auth
+          // Google OAuth  hanya dipakai di halaman auth
           if (id.includes('node_modules/@react-oauth/')) {
             return 'oauth-vendor';
           }

@@ -1,5 +1,5 @@
 /**
- * useUserProfile — Fetch profile (username + avatar_url) untuk satu user_id.
+ * useUserProfile  Fetch profile (username + avatar_url) untuk satu user_id.
  * Digunakan oleh Navbar, MobileProfile, dan komponen lain yang butuh data
  * profil user yang sedang login.
  *

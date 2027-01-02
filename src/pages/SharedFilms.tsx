@@ -360,17 +360,9 @@ const SharedFilms = () => {
               Shared Films
             </h1>
             <p className="text-sm sm:text-base text-muted-foreground max-w-2xl">
-              Koleksi film &amp; serial kurasi komunitas — cari judul favoritmu, buka koleksi, atau salin ke pustakamu.
+              share your favorite films and shows
             </p>
-            {!isLoading && !isError && stats.totalCollections > 0 && (
-              <div className="flex items-center gap-2 pt-1 text-xs font-medium text-muted-foreground tabular-nums">
-                <span>{stats.totalCollections} koleksi</span>
-                <span className="opacity-40">•</span>
-                <span>{stats.totalItems} judul</span>
-                <span className="opacity-40">•</span>
-                <span>{stats.totalCurators} kurator</span>
-              </div>
-            )}
+            
           </div>
 
           <Button
@@ -394,7 +386,7 @@ const SharedFilms = () => {
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari koleksi, film di dalamnya, atau @kurator..."
+                placeholder="Cari koleksi atau film..."
                 aria-label="Cari koleksi bersama"
                 className="pl-10 pr-9 h-10 rounded-xl bg-muted/50 border-border/60 focus-visible:bg-background text-sm"
               />
@@ -578,7 +570,7 @@ const SharedFilms = () => {
             </h2>
             <p className="text-sm text-muted-foreground max-w-md">
               {hasActiveFilters
-                ? 'Coba kata kunci lain (judul koleksi, nama film, atau @kurator) atau reset filter yang aktif.'
+                ? 'Coba kata kunci lain (judul koleksi, nama film, atau tv series) atau reset filter yang aktif.'
                 : 'Jadilah yang pertama membagikan koleksi film pilihanmu dari halaman Koleksi.'}
             </p>
             {hasActiveFilters ? (

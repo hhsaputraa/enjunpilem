@@ -1,103 +1,124 @@
-import { Link } from "react-router-dom"
-import { LogoImage } from "@/components/LogoImage"
-import { Film, Building2, Heart, Zap } from "lucide-react"
+import { memo } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowUp } from 'lucide-react';
+import { LogoImage } from '@/components/LogoImage';
 
-const Footer = () => {
+const CURRENT_YEAR = new Date().getFullYear();
+
+const EXPLORE_LINKS = [
+  { to: '/', label: 'Beranda' },
+  { to: '/navmovies', label: 'Film' },
+  { to: '/navtvshows', label: 'Serial TV' },
+  { to: '/search', label: 'Pencarian' },
+] as const;
+
+const LIBRARY_LINKS = [
+  { to: '/collections', label: 'Koleksi Saya' },
+  { to: '/shared-films', label: 'Shared Films' },
+  { to: '/watchlist', label: 'Watchlist' },
+  { to: '/favorites', label: 'Favorit' },
+] as const;
+
+const handleScrollToTop = () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+const Footer = memo(() => {
   return (
-    <footer className="relative mt-20 overflow-hidden border-t border-border bg-secondary/60 py-16">
-
-      <div className="relative max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
-          <div className="lg:col-span-2">
-            <Link to="/" className="flex items-center gap-3 mb-6 group w-fit">
-              <div className="relative flex items-center justify-center w-8 h-8 rounded-lg overflow-hidden">
-                <LogoImage size={32} className="w-full h-full object-cover" />
-              </div>
-<h3 className="text-2xl font-bold text-primary">
-                EnjunPilem
-              </h3>
+    <footer
+      className="mt-16 border-t border-border/60 bg-card/30"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 260px' }}
+    >
+      <div className="container mx-auto px-4 lg:px-6 py-12">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-12 lg:gap-12">
+          {/* Brand */}
+          <div className="md:col-span-6 space-y-4">
+            <Link to="/" className="inline-flex items-center gap-2.5 group w-fit">
+              <LogoImage
+                size={32}
+                priority={false}
+                className="h-8 w-8 rounded-lg object-cover"
+              />
+              <span className="text-lg font-bold tracking-tight text-foreground">
+                Enjun<span className="text-primary">Pilem</span>
+              </span>
             </Link>
-            <p className="text-muted-foreground text-base leading-relaxed mb-6 max-w-md">
-              Your ultimate destination for movies and TV shows. Discover, explore, and enjoy the best entertainment from around the world.
+
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-sm">
+              Temukan, tonton, dan kurasi film maupun serial TV favoritmu dalam satu tempat yang
+              rapi dan ringan.
+            </p>
+
+            <p className="text-xs text-muted-foreground/75">
+              Metadata film &amp; serial didukung oleh{' '}
+              <a
+                href="https://www.themoviedb.org/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-muted-foreground underline underline-offset-4 hover:text-foreground transition-colors"
+              >
+                TMDB
+              </a>
+              .
             </p>
           </div>
 
-          <div>
-            <h4 className="font-bold text-foreground mb-6 flex items-center gap-2">
-              <Film className="w-4 h-4 text-primary" />
-              Explore
-            </h4>
-            <ul className="space-y-3">
-              {[
-                { to: "/navmovies", label: "Movies" },
-                { to: "/navtvshows", label: "TV Shows" },
-                { to: "/collections", label: "Collections" },
-                { to: "/more-collection", label: "Top Rated" },
-              ].map((link) => (
+          {/* Explore */}
+          <nav aria-label="Jelajahi" className="md:col-span-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground/80 mb-3.5">
+              Jelajahi
+            </h2>
+            <ul className="space-y-2.5">
+              {EXPLORE_LINKS.map((link) => (
                 <li key={link.to}>
-                  <Link 
-                    to={link.to} 
-                    className="text-muted-foreground hover:text-primary transition-all duration-300 flex items-center gap-2 group"
+                  <Link
+                    to={link.to}
+                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                   >
-                    <span className="w-1.5 h-1.5 bg-primary/50 rounded-full group-hover:w-3 group-hover:bg-primary transition-all duration-300"></span>
                     {link.label}
                   </Link>
                 </li>
               ))}
             </ul>
-          </div>
+          </nav>
 
-          <div>
-            <h4 className="font-bold text-foreground mb-6 flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-primary" />
-              Company
-            </h4>
-            <ul className="space-y-3">
-              {[
-                { to: "/about", label: "About Us" },
-                { to: "/contact", label: "Contact" },
-                { to: "/careers", label: "Careers" },
-                { to: "/press", label: "Press" },
-              ].map((link) => (
+          {/* Library */}
+          <nav aria-label="Koleksi dan daftar" className="md:col-span-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground/80 mb-3.5">
+              Koleksi &amp; Daftar
+            </h2>
+            <ul className="space-y-2.5">
+              {LIBRARY_LINKS.map((link) => (
                 <li key={link.to}>
-                  <Link 
-                    to={link.to} 
-                    className="text-muted-foreground hover:text-primary transition-all duration-300 flex items-center gap-2 group"
+                  <Link
+                    to={link.to}
+                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                   >
-                    <span className="w-1.5 h-1.5 bg-primary/50 rounded-full group-hover:w-3 group-hover:bg-primary transition-all duration-300"></span>
                     {link.label}
                   </Link>
                 </li>
               ))}
             </ul>
-          </div>
+          </nav>
         </div>
 
-        <div className="mt-16 border-t border-border pt-8">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <p className="text-muted-foreground text-sm">
-                © {new Date().getFullYear()} EnjunPilem. All rights reserved.
-              </p>
-              <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground/80">
-                <span>Made with</span>
-                <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
-                <span>for movie lovers</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="text-xs text-muted-foreground bg-card px-3 py-1 rounded-full border border-border">
-                v2.0.0
-              </div>
-              <div className="text-xs text-muted-foreground bg-card px-3 py-1 rounded-full border border-border flex items-center gap-1">
-                <Zap className="w-3 h-3 text-cyan-400" /> Fast & Secure
-              </div>
-            </div>
-          </div>
+        {/* Bottom bar */}
+        <div className="mt-10 pt-6 border-t border-border/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
+          <p>© {CURRENT_YEAR} EnjunPilem · v2.1.0</p>
+          <button
+            type="button"
+            onClick={handleScrollToTop}
+            className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <span>Kembali ke atas</span>
+            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
       </div>
     </footer>
-  )
-}
+  );
+});
 
-export default Footer
+Footer.displayName = 'Footer';
+
+export default Footer;

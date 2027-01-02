@@ -1,5 +1,5 @@
 /**
- * useMobileAuth — Hook untuk aksi autentikasi (signIn, signOut, dll).
+ * useMobileAuth  Hook untuk aksi autentikasi (signIn, signOut, dll).
  * Membaca state user/loading dari AuthContext global (BUKAN membuat listener sendiri).
  */
 import { useEffect } from 'react';

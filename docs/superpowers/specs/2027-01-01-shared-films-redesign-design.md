@@ -1,10 +1,10 @@
-# Shared Films Clean Redesign — Design Specification
+# Shared Films Clean Redesign  Design Specification
 
 ## 1. Tujuan & Masalah yang Diselesaikan
 
 Halaman **Shared Films** (`/shared-films`) di Desktop ([src/pages/SharedFilms.tsx](../../../src/pages/SharedFilms.tsx)) dan Mobile ([src/components/mobile/pages/MobileSharedFilms.tsx](../../../src/components/mobile/pages/MobileSharedFilms.tsx)) saat ini memiliki beberapa masalah UX dan visual ("AI slop"):
 
-1. **Hero banner terlalu besar (`h-[450px]` desktop, `pt-20 pb-12` mobile)** dengan teks marketing generik (*"Community Hub — Discover Together"*) yang mendorong daftar koleksi ke bawah fold.
+1. **Hero banner terlalu besar (`h-[450px]` desktop, `pt-20 pb-12` mobile)** dengan teks marketing generik (*"Community Hub  Discover Together"*) yang mendorong daftar koleksi ke bawah fold.
 2. **Elemen sosial palsu/mati**: angka likes (`24`/`12`), komentar (`8`/`3`), views (`1.2k`), tombol share yang tidak punya handler, dan label waktu statis (`"Recently Shared"` / `"Baru saja"`).
 3. **Kartu sulit dipahami sekilas**: 3 poster miring bertumpuk dengan blur background berlebih dan hover overlay gelap yang justru menutupi poster; jumlah film, kategori (Film/Serial), rating rata-rata, dan cuplikan isi koleksi tidak terlihat.
 4. **Discovery lemah**: pencarian hanya mengecek nama koleksi/deskripsi/username (belum mencari judul film di dalam koleksi), tidak ada filter/sort cepat, belum ada URL deep-link koleksi (`?collection=<id>`), bahasa Desktop (EN) dan Mobile (ID) belum seragam, serta belum ada entry point yang mudah dijangkau di Mobile.
@@ -52,7 +52,7 @@ Halaman **Shared Films** (`/shared-films`) di Desktop ([src/pages/SharedFilms.ts
 ### A. Header Compact Editorial (Above-the-Fold)
 - **Desktop**:
   - Baris judul bersih dengan border bawah halus (`border-b border-border/60`):
-    - Kiri: Judul **Shared Films**, deskripsi singkat 1 baris (*"Koleksi kurasi komunitas EnjunPilem — jelajahi, simpan, atau langsung tonton."*), dan inline meta riil (`{totalCollections} koleksi · {totalItems} judul · {totalCurators} kurator`).
+    - Kiri: Judul **Shared Films**, deskripsi singkat 1 baris (*"Koleksi kurasi komunitas EnjunPilem  jelajahi, simpan, atau langsung tonton."*), dan inline meta riil (`{totalCollections} koleksi · {totalItems} judul · {totalCurators} kurator`).
     - Kanan: Tombol sekunder **"Bagikan Koleksimu"** (ikon `Plus` / `Share2`) yang mengarah ke `/collections`.
 - **Mobile**:
   - Menggunakan `<PageLayout title="Shared Films" showBackButton={false} actions={...}>` dengan tombol pintas ikon ke `/collections` di header kanan.
@@ -68,7 +68,7 @@ Halaman **Shared Films** (`/shared-films`) di Desktop ([src/pages/SharedFilms.ts
   - `Koleksiku` (tampil hanya jika user login dan memiliki minimal 1 koleksi publik)
 - **Active Curator Pill**: Saat user mengklik `@username` di kartu manapun, muncul chip aktif `Kurator: @username [×]` yang menyaring semua koleksi dari kurator tersebut.
 - **Sort Select**:
-  - `Terbaru` (`created_at` desc — default)
+  - `Terbaru` (`created_at` desc  default)
   - `Terbanyak Judul` (`itemCount` desc)
   - `Rating Tertinggi` (`avgRating` desc)
   - `Nama A–Z` (`name` asc)

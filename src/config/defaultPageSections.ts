@@ -433,7 +433,7 @@ export const DEFAULT_PAGE_SECTIONS: Record<PageKey, PageSection[]> = {
       page_key: 'movies',
       slug: 'movies-horror-picks',
       title: 'Horor Rating Tinggi',
-      subtitle: 'Bukan jumpscare murahan — horor berkualitas tinggi',
+      subtitle: 'Bukan jumpscare murahan  horor berkualitas tinggi',
       badge_text: 'HOROR',
       icon: 'Ghost',
       accent_color: 'rose',
@@ -1116,7 +1116,7 @@ export const SECTION_TEMPLATES: SectionTemplate[] = [
     data: {
       slugBase: 'horor-pilihan',
       title: 'Horor Rating Tinggi',
-      subtitle: 'Bukan jumpscare murahan — horor berkualitas tinggi',
+      subtitle: 'Bukan jumpscare murahan  horor berkualitas tinggi',
       badge_text: 'HOROR',
       icon: 'Ghost',
       accent_color: 'rose',

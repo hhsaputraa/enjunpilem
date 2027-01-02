@@ -9,12 +9,12 @@ export function ThemeToggle() {
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
       size="icon"
       onClick={toggleTheme}
       aria-label={isDark ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
       title={isDark ? "Mode terang" : "Mode gelap"}
-      className="size-10 rounded-full border-border/70 bg-card/80 shadow-sm transition-transform hover:scale-105"
+      className="size-9 rounded-full text-muted-foreground hover:bg-transparent hover:text-foreground transition-colors"
     >
       {isDark ? <Sun data-icon="inline-start" /> : <Moon data-icon="inline-start" />}
       <span className="sr-only">{isDark ? "Aktifkan mode terang" : "Aktifkan mode gelap"}</span>

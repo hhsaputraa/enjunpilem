@@ -2,10 +2,9 @@
 
 import React, { useState, memo } from 'react';
 // Using regular img tag instead of next/image
-import { Star, Play, Plus, Check, Film, Tv } from 'lucide-react';
+import { Star, Play, Film, Tv } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { useMobileWatchlist } from '@/hooks/useMobileWatchlist';
 import { cn } from '@/lib/utils';
 
 interface PosterCardProps {
@@ -48,33 +47,11 @@ export const PosterCard: React.FC<PosterCardProps> = memo(({
 }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
-  const { isInWatchlist, toggleWatchlist } = useMobileWatchlist();
-
-  // Use real watchlist state if available, otherwise use prop
-  const inWatchlist = isInWatchlist(id) || propIsInWatchlist;
-
-  const handleWatchlistToggle = (e: React.MouseEvent) => {
-    e.stopPropagation();
-
-    // Use real watchlist toggle if available, otherwise use prop callback
-    if (toggleWatchlist) {
-      toggleWatchlist({
-        id,
-        title,
-        poster,
-        rating,
-        year,
-        type,
-      });
-    } else {
-      onWatchlistToggle?.(id);
-    }
-  };
 
   return (
     <div
       className={cn(
-        "relative group cursor-pointer transform-gpu will-change-transform",
+        "relative group cursor-pointer",
         "transition-transform duration-200 ease-out",
         "hover:scale-105 active:scale-95",
         sizeClasses[size],

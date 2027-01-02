@@ -795,7 +795,7 @@ export const SectionEditorModal: React.FC<SectionEditorModalProps> = ({
                             {supabaseCollections.map((col) => (
                               <SelectItem key={col.id} value={col.id}>
                                 {col.name} ({col.item_count} item)
-                                {col.owner_name ? ` — @${col.owner_name}` : ''}
+                                {col.owner_name ? `  @${col.owner_name}` : ''}
                               </SelectItem>
                             ))}
                           </SelectContent>

@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom';
-import { getResponsiveImageUrl } from '@/services/tmdb';
-import { Badge } from '@/components/ui/badge';
+import { getResponsiveImageUrl } from '@/utils/tmdbImage';
+import { prefetchWatchMedia } from '@/utils/prefetchWatch';
 import { Star, Calendar, Play, Film } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useState, memo } from 'react';
+import { useState, useRef, useEffect, memo } from 'react';
 import { cn } from "@/lib/utils";
 
 interface MovieCardProps {
@@ -29,6 +28,24 @@ export const MovieCard = memo(({
 }: MovieCardProps) => {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const prefetchTimerRef = useRef<number | null>(null);
+
+  const schedulePrefetch = () => {
+    if (prefetchTimerRef.current) return;
+    prefetchTimerRef.current = window.setTimeout(() => {
+      prefetchTimerRef.current = null;
+      prefetchWatchMedia(mediaType, id);
+    }, 120);
+  };
+
+  const cancelPrefetch = () => {
+    if (prefetchTimerRef.current) {
+      window.clearTimeout(prefetchTimerRef.current);
+      prefetchTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => cancelPrefetch, []);
 
   const getRatingColor = (rating: number) => {
     if (rating >= 8) return 'text-green-500 bg-green-500/10 border-green-500/20';
@@ -39,13 +56,19 @@ export const MovieCard = memo(({
 
   return (
     <div className="group relative">
-      <Link to={`/${mediaType}/${id}`} className="block">
-        <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-muted shadow-sm hover:shadow-xl transition-all duration-300 hover:scale-[1.02] ring-1 ring-border/50 hover:ring-primary/50 transform-gpu will-change-transform">
-          {/* Image container — aspect-ratio menjaga dimensi tetap sebelum gambar load */}
+      <Link
+        to={`/${mediaType}/${id}`}
+        className="block"
+        onMouseEnter={schedulePrefetch}
+        onFocus={schedulePrefetch}
+        onMouseLeave={cancelPrefetch}
+      >
+        <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-muted shadow-sm hover:shadow-xl transition-all duration-300 hover:scale-[1.02] ring-1 ring-border/50 hover:ring-primary/50">
+          {/* Image container  aspect-ratio menjaga dimensi tetap sebelum gambar load */}
           <div className="relative h-full w-full overflow-hidden">
             {!imageError ? (
               <>
-                {/* Skeleton background — selalu ada, hilang saat gambar load */}
+                {/* Skeleton background  selalu ada, hilang saat gambar load */}
                 <div className={cn(
                   "absolute inset-0 bg-muted transition-opacity duration-300",
                   imageLoaded ? "opacity-0" : "opacity-100 animate-pulse"

@@ -21,6 +21,7 @@ export const getWatchHistory = async (): Promise<WatchHistoryRow[]> => {
 };
 
 export const addToWatchHistory = async (media: {
+  user_id?: string;
   media_id: number;
   media_type: 'movie' | 'tv';
   title: string;
@@ -32,10 +33,12 @@ export const addToWatchHistory = async (media: {
   episode_number?: number | null;
   episode_name?: string | null;
 }): Promise<WatchHistoryRow | null> => {
-  const { data: session } = await supabase.auth.getSession();
-  if (!session?.session?.user) return null;
-
-  const userId = session.session.user.id;
+  let userId = media.user_id;
+  if (!userId) {
+    const { data: session } = await supabase.auth.getSession();
+    userId = session?.session?.user?.id;
+  }
+  if (!userId) return null;
 
   const { data, error } = await supabase
     .from('watch_history')
@@ -83,6 +86,7 @@ export const deleteFromWatchHistory = async (id: string): Promise<boolean> => {
 };
 
 export const updateWatchProgress = async (params: {
+  user_id?: string;
   media_id: number;
   media_type: 'movie' | 'tv';
   title?: string;
@@ -93,10 +97,12 @@ export const updateWatchProgress = async (params: {
   episode_number?: number;
   episode_name?: string;
 }): Promise<WatchHistoryRow | null> => {
-  const { data: session } = await supabase.auth.getSession();
-  if (!session?.session?.user) return null;
-
-  const userId = session.session.user.id;
+  let userId = params.user_id;
+  if (!userId) {
+    const { data: session } = await supabase.auth.getSession();
+    userId = session?.session?.user?.id;
+  }
+  if (!userId) return null;
 
   const upsertData: Record<string, any> = {
     user_id: userId,

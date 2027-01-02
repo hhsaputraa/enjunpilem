@@ -4,7 +4,7 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Play, Clock, Calendar, ChevronRight, Star } from 'lucide-react';
-import { getResponsiveImageUrl } from '@/services/tmdb';
+import { getImageUrl } from '@/utils/tmdbImage';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -139,6 +139,7 @@ export const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                 <div 
                   key={episode.id} 
                   data-selected={isSelected}
+                  style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 240px' }}
                   className={cn(
                     "group relative flex flex-col gap-3 rounded-xl transition-all duration-300 cursor-pointer",
                     "hover:bg-accent/40 p-2 -m-2", // Expand clickable area slightly without breaking layout
@@ -154,7 +155,7 @@ export const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                   )}>
                     {episode.still_path ? (
                       <img 
-                        src={getResponsiveImageUrl(episode.still_path)} 
+                        src={getImageUrl(episode.still_path, 'w300')} 
                         alt={episode.name}
                         className={cn(
                           "w-full h-full object-cover transition-transform duration-500",
@@ -162,6 +163,7 @@ export const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                           isSelected ? "scale-105" : ""
                         )}
                         loading="lazy"
+                        decoding="async"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-secondary/30">
@@ -178,8 +180,8 @@ export const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                       isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                     )}>
                       <div className={cn(
-                        "rounded-full p-3 backdrop-blur-sm transition-all duration-300",
-                        isSelected ? "bg-primary text-primary-foreground scale-110 shadow-lg shadow-primary/40" : "bg-white/20 text-white hover:bg-primary hover:text-primary-foreground hover:scale-110"
+                        "rounded-full p-3 transition-all duration-300",
+                        isSelected ? "bg-primary text-primary-foreground scale-110 shadow-lg shadow-primary/40" : "bg-white/25 text-white hover:bg-primary hover:text-primary-foreground hover:scale-110"
                       )}>
                         <Play className="w-6 h-6 fill-current" />
                       </div>
@@ -188,12 +190,12 @@ export const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                     {/* Metadata Overlay (Duration/Episode Num) */}
                     <div className="absolute bottom-2 right-2 flex gap-2">
                        {episode.runtime && (
-                         <div className="bg-black/80 backdrop-blur-sm text-white text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1">
+                         <div className="bg-black/80 text-white text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1">
                            <Clock className="w-3 h-3" />
                            <span>{episode.runtime}m</span>
                          </div>
                        )}
-                       <div className="bg-black/80 backdrop-blur-sm text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                       <div className="bg-black/80 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
                          EP {episode.episode_number}
                        </div>
                     </div>

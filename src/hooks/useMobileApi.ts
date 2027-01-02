@@ -13,6 +13,8 @@ import {
   getTVSeasonDetails,
   getMovieCredits,
   getTVCredits,
+  getMoviesByDirector,
+  getPersonName,
   getMovieRecommendations,
   getTVRecommendations,
   searchContent,
@@ -97,21 +99,21 @@ export const useTVSeasonDetails = (tvId: string, seasonNumber: number) => {
 };
 
 // Hook for movie/TV credits
-export const useContentCredits = (type: 'movie' | 'tv', id: string) => {
+export const useContentCredits = (type: 'movie' | 'tv', id: string, enabled: boolean = true) => {
   return useQuery({
     queryKey: ['content-credits', type, id],
     queryFn: () => type === 'movie' ? getMovieCredits(id) : getTVCredits(id),
-    enabled: !!id,
+    enabled: !!id && enabled,
     staleTime: 60 * 60 * 1000,
   });
 };
 
 // Hook for recommendations
-export const useContentRecommendations = (type: 'movie' | 'tv', id: string) => {
+export const useContentRecommendations = (type: 'movie' | 'tv', id: string, enabled: boolean = true) => {
   return useQuery({
     queryKey: ['content-recommendations', type, id],
     queryFn: () => type === 'movie' ? getMovieRecommendations(id) : getTVRecommendations(id),
-    enabled: !!id,
+    enabled: !!id && enabled,
     staleTime: 30 * 60 * 1000,
   });
 };
@@ -123,6 +125,28 @@ export const useSearch = (query: string, enabled: boolean = true) => {
     queryFn: () => searchContent(query),
     enabled: enabled && query.length > 2,
     staleTime: 5 * 60 * 1000,
+  });
+};
+
+// Hook for movies directed by a specific TMDB person ID
+export const useMoviesByDirector = (directorId: string | null) => {
+  const isValidId = Boolean(directorId && /^\d+$/.test(directorId));
+  return useQuery({
+    queryKey: ['director-movies', directorId],
+    queryFn: () => getMoviesByDirector(directorId!),
+    enabled: isValidId,
+    staleTime: 10 * 60 * 1000,
+  });
+};
+
+// Hook for fallback director/person name lookup
+export const usePersonName = (personId: string | null, enabled: boolean) => {
+  const isValidId = Boolean(personId && /^\d+$/.test(personId));
+  return useQuery({
+    queryKey: ['person-name', personId],
+    queryFn: () => getPersonName(personId!),
+    enabled: isValidId && enabled,
+    staleTime: 60 * 60 * 1000,
   });
 };
 

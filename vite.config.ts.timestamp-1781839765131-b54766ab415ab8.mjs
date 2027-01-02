@@ -21,7 +21,7 @@ var vite_config_default = defineConfig(({ mode }) => ({
   build: {
     cssCodeSplit: true,
     chunkSizeWarningLimit: 600,
-    // Target browser modern — mengurangi polyfill yang tidak perlu
+    // Target browser modern  mengurangi polyfill yang tidak perlu
     target: ["es2020", "chrome80", "safari14"],
     minify: "terser",
     terserOptions: {

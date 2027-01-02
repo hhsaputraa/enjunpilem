@@ -161,11 +161,11 @@ export const MobileProfile: React.FC = () => {
     {
       id: 'about',
       label: 'Tentang Aplikasi',
-      description: 'Versi 2.0.0',
+      description: 'Versi 2.1.0',
       icon: Info,
       type: 'action',
       onClick: () => {
-        showInfo('EnjunPilem v2.0.0', 'Platform streaming film & serial TV favorit Anda.');
+        showInfo('EnjunPilem v2.1.0', 'Platform streaming film & serial TV favorit Anda.');
       },
     },
     {
@@ -227,7 +227,7 @@ export const MobileProfile: React.FC = () => {
         {/* Profile Header */}
         <section className="px-4 pt-4">
           <div className="text-center space-y-4">
-            {/* Avatar — klik untuk ganti via picker */}
+            {/* Avatar  klik untuk ganti via picker */}
             <AvatarPicker
               userId={authUser.id}
               currentAvatarUrl={profile?.avatar_url}
@@ -382,7 +382,7 @@ export const MobileProfile: React.FC = () => {
           <div className="text-center space-y-2 py-6 border-t border-border/50">
             <div className="text-sm font-medium">EnjunPilem</div>
             <div className="text-xs text-muted-foreground">
-              Versi 2.0.0
+              Versi 2.1.0
             </div>
             <div className="text-xs text-muted-foreground flex items-center justify-center gap-1">
               Made with <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" /> for movie lovers

@@ -5,7 +5,7 @@ import { useToastHelpers } from '@/components/mobile/Toast';
 import { promisePool } from '@/lib/promisePool';
 import { getMovieDetails, getTVDetails } from '@/services/tmdb';
 
-// DB row shape (from generated types). Title/poster are NOT stored in `watchlist` table —
+// DB row shape (from generated types). Title/poster are NOT stored in `watchlist` table 
 // they live on TMDB. We keep the mobile API backward-compatible by carrying optional UI
 // fields in-memory only.
 export interface WatchlistItem {
@@ -301,5 +301,87 @@ export const useMobileFavorites = () => {
     toggleFavorites,
     isAddingToFavorites: addToFavoritesMutation.isPending,
     isRemovingFromFavorites: removeFromFavoritesMutation.isPending,
+  };
+};
+
+// Lightweight single-item watchlist status hook (avoids N+1 TMDB detail storm on Watch/Detail pages)
+export const useMediaWatchlistStatus = (
+  mediaId: string | number,
+  mediaType: 'movie' | 'tv'
+) => {
+  const { user } = useMobileAuth();
+  const { showSuccess, showError } = useToastHelpers();
+  const queryClient = useQueryClient();
+
+  const numericId = Number(mediaId);
+  const isValidId = Number.isFinite(numericId) && numericId > 0;
+  const statusQueryKey = ['watchlist-item', user?.id, mediaType, numericId] as const;
+
+  const { data: isInWatchlist = false, isLoading } = useQuery({
+    queryKey: statusQueryKey,
+    queryFn: async () => {
+      if (!user || !isValidId) return false;
+      const { data, error } = await supabase
+        .from('watchlist')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('media_id', numericId)
+        .eq('media_type', mediaType)
+        .maybeSingle();
+      if (error) throw error;
+      return !!data;
+    },
+    enabled: !!user && isValidId,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const toggleMutation = useMutation({
+    mutationFn: async ({ title, currentlySaved }: { title: string; currentlySaved: boolean }) => {
+      if (!user) throw new Error('User not authenticated');
+      if (currentlySaved) {
+        const { error } = await supabase
+          .from('watchlist')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('media_id', numericId)
+          .eq('media_type', mediaType);
+        if (error) throw error;
+        return { nextVal: false, title };
+      }
+
+      const { error } = await supabase.from('watchlist').insert({
+        user_id: user.id,
+        media_id: numericId,
+        media_type: mediaType,
+      });
+      if (error && error.code !== '23505') throw error;
+      return { nextVal: true, title };
+    },
+    onSuccess: ({ nextVal, title }) => {
+      queryClient.setQueryData(statusQueryKey, nextVal);
+      queryClient.invalidateQueries({ queryKey: ['watchlist', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['watchlist', mediaType, numericId] });
+      showSuccess(
+        nextVal ? 'Ditambahkan ke Watchlist' : 'Dihapus dari Watchlist',
+        nextVal ? `"${title}" berhasil ditambahkan` : `"${title}" telah dihapus`
+      );
+    },
+    onError: (err: Error) => showError('Gagal memperbarui Watchlist', err.message),
+  });
+
+  const toggleWatchlist = (title: string) => {
+    if (!user) {
+      showError('Login diperlukan', 'Silakan login untuk menggunakan watchlist');
+      return;
+    }
+    if (!isValidId) return;
+    toggleMutation.mutate({ title, currentlySaved: isInWatchlist });
+  };
+
+  return {
+    isInWatchlist,
+    isLoading,
+    toggleWatchlist,
+    isPending: toggleMutation.isPending,
   };
 };

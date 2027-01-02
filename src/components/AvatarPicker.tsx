@@ -1,5 +1,5 @@
 /**
- * AvatarPicker — Dialog untuk memilih avatar dari katalog yang sudah disediakan
+ * AvatarPicker  Dialog untuk memilih avatar dari katalog yang sudah disediakan
  * di Supabase Storage bucket `enjunpilem-avatar`. User tidak bisa upload custom.
  *
  * Setelah dipilih, `profiles.avatar_url` di-update dengan URL publik avatar tersebut.

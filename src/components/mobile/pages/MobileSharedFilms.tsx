@@ -362,7 +362,7 @@ export const MobileSharedFilms: React.FC = () => {
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari koleksi, film, atau @kurator..."
+              placeholder="Cari koleksi atau film..."
               aria-label="Cari koleksi bersama"
               className="pl-9 pr-8 h-10 rounded-xl bg-muted/50 border-transparent focus-visible:bg-background focus-visible:border-border text-sm"
             />

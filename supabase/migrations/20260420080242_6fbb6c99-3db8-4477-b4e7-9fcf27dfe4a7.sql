@@ -17,7 +17,7 @@ DECLARE
   is_oauth boolean;
   candidate_username text;
 BEGIN
-  -- Detect OAuth signup (Google etc.) — provider info is in raw_app_meta_data
+  -- Detect OAuth signup (Google etc.)  provider info is in raw_app_meta_data
   is_oauth := COALESCE(NEW.raw_app_meta_data->>'provider', 'email') <> 'email';
 
   IF is_oauth THEN

@@ -326,7 +326,7 @@ VALUES
   ),
   (
     'movies', 'movies-horror-picks', 'Horor Rating Tinggi',
-    'Bukan jumpscare murahan — horor berkualitas tinggi', 'HOROR', 'Ghost', 'rose',
+    'Bukan jumpscare murahan  horor berkualitas tinggi', 'HOROR', 'Ghost', 'rose',
     'poster_row', 'tmdb_discover',
     '{"media_type":"movie","with_genres":[27],"vote_average_gte":6.6,"vote_count_gte":250,"sort_by":"popularity.desc","max_items":12}'::jsonb,
     6, true, true
